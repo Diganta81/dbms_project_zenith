@@ -7,8 +7,9 @@ import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import Order from "./order.jsx";
-import { API_URL, imageUrl } from "../config/config.js";
+import { imageUrl } from "../config/config.js";
 import { message } from "antd";
+import { apiGet, apiPost } from "../config/api.js";
 const ShopProfile = () => {
   const {
     shopData,
@@ -25,13 +26,7 @@ const ShopProfile = () => {
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${API_URL}/shop_show_products`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ license_No: license_no }),
-      });
+      const response = await apiPost("/shop_show_products");
       if (response.status == 200) {
         setShopProducts(await response.json());
       } else {
@@ -45,7 +40,6 @@ const ShopProfile = () => {
   useEffect(() => {
     fetchProducts();
   }, [license_no]);
-
 
   const [currentIndex, setCurrentIndex] = useState(0);
   // Deleting the last item of a page must not leave an empty page behind.
@@ -68,13 +62,7 @@ const ShopProfile = () => {
   const handleOrder = async () => {
     setShopLicense(license_no);
     try {
-      const response = await fetch(`${API_URL}/show_orders`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ shop_license: license_no }),
-      });
+      const response = await apiPost("/show_orders");
       if (response.status == 200) {
         setOrderData(await response.json());
       } else {
@@ -107,19 +95,10 @@ const ShopProfile = () => {
     e.preventDefault();
     setShopData(shopData);
     try {
-      const response = await fetch(
-        `${API_URL}/shop/add_product_page`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await apiGet("/shop/add_product_page");
       const response_json = await response.json();
       const data = {
         categories: response_json,
-        license_no: license_no,
       };
       if (response.status == 200) {
         navigate("/addProduct", { state: data });
@@ -130,20 +109,13 @@ const ShopProfile = () => {
   };
   const handleUpdate = (product) => {
     navigate("/update", {
-      state: { product: product, license_no: license_no },
+      state: { product },
     });
   };
   const handleDelete = async (product_id) => {
     try {
-      const response = await fetch(`${API_URL}/shop_delete_product`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          product_id: product_id,
-          shop_license: license_no,
-        }),
+      const response = await apiPost("/shop_delete_product", {
+        product_id: product_id,
       });
 
       if (response.status == 200) {

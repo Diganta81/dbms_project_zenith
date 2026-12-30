@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import {
+  SESSION_EXPIRED,
+  apiGet,
+  clearToken,
+  getToken,
+  saveToken,
+} from "../config/api.js";
 
 const DataContext = createContext();
 
@@ -25,6 +32,53 @@ export const DataProvider = ({ children }) => {
   const [totalAmount, setTotalAmount] = useState(0);
   const [orderHistory, setOrderHistory] = useState([]);
   const [paymentHistory, setPaymentHistory] = useState([]);
+  const [sessionChecked, setSessionChecked] = useState(!getToken());
+
+  const showUser = (role, user) => {
+    const isCustomer = role === "customer";
+    setIsLoggedIn(isCustomer);
+    setCustomerData(isCustomer ? [user] : {});
+    setIsShopLoggedIn(!isCustomer);
+    setShopData(isCustomer ? {} : user);
+  };
+
+  // role is "customer" or "shop"
+  const startSession = (role, { token, user }) => {
+    saveToken(token);
+    showUser(role, user);
+  };
+
+  const endSession = () => {
+    clearToken();
+    setIsLoggedIn(false);
+    setCustomerData({});
+    setIsShopLoggedIn(false);
+    setShopData({});
+    setOrderHistory([]);
+    setPaymentHistory([]);
+    setOrderData([]);
+  };
+
+  // Stay logged in after a page refresh.
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED, endSession);
+    const restoreSession = async () => {
+      try {
+        const response = await apiGet("/me");
+        if (response.status === 200) {
+          const { role, user } = await response.json();
+          showUser(role, user);
+        }
+      } catch (error) {
+        console.error("Error restoring the login:", error);
+      } finally {
+        setSessionChecked(true);
+      }
+    };
+    if (getToken()) restoreSession();
+    return () => window.removeEventListener(SESSION_EXPIRED, endSession);
+  }, []);
+
   return (
     <DataContext.Provider
       value={{
@@ -72,9 +126,11 @@ export const DataProvider = ({ children }) => {
         setOrderHistory,
         paymentHistory,
         setPaymentHistory,
+        startSession,
+        endSession,
       }}
     >
-      {children}
+      {sessionChecked && children}
     </DataContext.Provider>
   );
 };

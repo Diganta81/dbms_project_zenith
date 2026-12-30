@@ -77,7 +77,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/customer_profile.css";
 import { useData } from "./Datacontext.jsx";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const ProfilePage = () => {
   const Navigate = useNavigate();
@@ -103,18 +103,7 @@ const ProfilePage = () => {
   const handlePaymentClick = async (event) => {
     event.preventDefault();
     try {
-      const response = await fetch(
-        `${API_URL}/show_payment_history`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            customer_phone: customerData[0].phone_number,
-          }),
-        }
-      );
+      const response = await apiPost("/show_payment_history");
       const data = await response.json();
       console.log("Payment History:", data);
       setPaymentHistory(data);
@@ -128,18 +117,7 @@ const ProfilePage = () => {
     event.preventDefault();
     if (customerData && customerData.length > 0) {
       try {
-        const response = await fetch(
-          `${API_URL}/show_order_history`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              customer_phone: customerData[0].phone_number,
-            }),
-          }
-        );
+        const response = await apiPost("/show_order_history");
         const data = await response.json();
         setOrderHistory(data);
         console.log("Order History:", data);

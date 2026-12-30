@@ -3,11 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
 
 import "../styles/shopLogin.css";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 import { message } from "antd";
 function ShopLogin() {
-  const { shopData, setShopData, isShopLoggedIn, setIsShopLoggedIn } =
-    useData();
+  const { startSession } = useData();
   const [formData, setFormData] = useState({ license_no: "", password: "" });
   const [signupData, setSignupData] = useState({
     name: "",
@@ -34,17 +33,9 @@ function ShopLogin() {
     e.preventDefault();
 
     try {
-      const response = await fetch(`${API_URL}/shopSignup`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(signupData),
-      });
+      const response = await apiPost("/shopSignup", signupData);
       if (response.status == 200) {
-        const data = await response.json();
-        setShopData(data[0]);
-        setIsShopLoggedIn(true);
+        startSession("shop", await response.json());
         navigate("/shopProfile");
       } else {
         message.error(await response.text());
@@ -61,18 +52,10 @@ function ShopLogin() {
     console.log("here");
 
     try {
-      const response = await fetch(`${API_URL}/shopLogin`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
+      const response = await apiPost("/shopLogin", formData);
       if (response.status == 200) {
-        const data = await response.json();
+        startSession("shop", await response.json());
         // Redirect to a new page upon successful login
-        setShopData(data[0]);
-        setIsShopLoggedIn(true);
         navigate("/shopProfile");
       } else {
         // Handle unsuccessful login (show error message, etc.)

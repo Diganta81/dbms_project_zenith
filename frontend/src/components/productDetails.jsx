@@ -7,8 +7,9 @@ import "../styles/product_details.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
-import { API_URL, imageUrl } from "../config/config.js";
+import { imageUrl } from "../config/config.js";
 import { Navigate } from "react-router-dom";
+import { apiPost } from "../config/api.js";
 const ProductDetailsPage = () => {
   const {
     customerData,
@@ -19,7 +20,6 @@ const ProductDetailsPage = () => {
     setCartProducts,
   } = useData();
   const product = clickedProduct;
-  const phone_number = customerData[0]?.phone_number; // guests have none
   const {
     product_name,
     brand_name,
@@ -58,25 +58,18 @@ const ProductDetailsPage = () => {
       return;
     } else {
       try {
-        const response = await fetch(`${API_URL}/make_review`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            product_id: id,
-            shop_license: shop_license,
-            customer_phone: phone_number,
-            opinion: opinion,
-            rating: rating,
-          }),
+        const response = await apiPost("/make_review", {
+          product_id: id,
+          shop_license: shop_license,
+          opinion: opinion,
+          rating: rating,
         });
 
         if (response.status !== 200) {
           message.error(
             response.status === 409
               ? "You already reviewed this product"
-              : await response.text()
+              : await response.text(),
           );
         } else if (response.status == 200) {
           message.success("Review submitted");
@@ -99,21 +92,14 @@ const ProductDetailsPage = () => {
       return;
     } else {
       try {
-        const response = await fetch(`${API_URL}/add_to_cart`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            customer_phone: phone_number,
-            products: [
-              {
-                product_id: id,
-                license: shop_license,
-                quantity: quantityCounter,
-              },
-            ],
-          }),
+        const response = await apiPost("/add_to_cart", {
+          products: [
+            {
+              product_id: id,
+              license: shop_license,
+              quantity: quantityCounter,
+            },
+          ],
         });
         if (response.status == 200) {
           message.success("Product added to cart");
@@ -129,12 +115,9 @@ const ProductDetailsPage = () => {
   useEffect(() => {
     const fetchReviews = async () => {
       try {
-        const response = await fetch(`${API_URL}/show_reviews`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ product_id: id, shop_license }),
+        const response = await apiPost("/show_reviews", {
+          product_id: id,
+          shop_license,
         });
 
         if (response.status === 200) {

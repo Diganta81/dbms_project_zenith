@@ -4,13 +4,10 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/productCard.css";
 import { useData } from "./Datacontext";
-import { API_URL, imageUrl } from "../config/config.js";
+import { imageUrl } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 const ProductCard = ({ product }) => {
-  const {
-    isLoggedIn,
-    customerData,
-    setClickedProduct,
-  } = useData();
+  const { isLoggedIn, setClickedProduct } = useData();
   const { product_name, price, image } = product;
   const name = product_name;
   const navigate = useNavigate();
@@ -27,21 +24,14 @@ const ProductCard = ({ product }) => {
       return;
     }
     try {
-      const response = await fetch(`${API_URL}/add_to_cart`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customer_phone: customerData[0].phone_number,
-          products: [
-            {
-              product_id: product.product_id,
-              license: product.shop_license,
-              quantity: 1,
-            },
-          ],
-        }),
+      const response = await apiPost("/add_to_cart", {
+        products: [
+          {
+            product_id: product.product_id,
+            license: product.shop_license,
+            quantity: 1,
+          },
+        ],
       });
       if (response.status === 200) {
         message.success("Product added to cart");

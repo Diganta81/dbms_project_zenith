@@ -5,27 +5,20 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 const UpdateProductForm = () => {
   const Navigate = useNavigate();
   const location = useLocation();
-  const { product, license_no } = location.state || {};
+  const { product } = location.state || {};
 
   // Only stock and discount belong to this shop. The name and brand are
   // shared by every shop that sells the product.
   const handleSubmit = async ({ availability, discount }) => {
     try {
-      const response = await fetch(`${API_URL}/shop/product_update`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          product_id: product.id,
-          license_no,
-          availability,
-          discount,
-        }),
+      const response = await apiPost("/shop/product_update", {
+        product_id: product.id,
+        availability,
+        discount,
       });
       if (response.status === 200) {
         message.success("Product updated successfully!");

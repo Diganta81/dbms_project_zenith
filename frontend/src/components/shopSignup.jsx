@@ -3,7 +3,7 @@ import { Button, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import divisions from "./division"; // Assuming you have divisions data in a separate file
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const { Option } = Select;
 
@@ -16,24 +16,18 @@ const ShopSignupForm = () => {
 
   const onFinish = async (values) => {
     try {
-      const response = await fetch(`${API_URL}/shopSignUp`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: values.shopName,
-          license_no: values.shopLicense,
-          phone_number: values.phoneNumber,
-          password: values.password,
-          address: [
-            `House ${values.HouseNo}`,
-            `Road ${values.roadNo}`,
-            values.upzilla,
-            values.district,
-            values.division,
-          ].join(", "),
-        }),
+      const response = await apiPost("/shopSignUp", {
+        name: values.shopName,
+        license_no: values.shopLicense,
+        phone_number: values.phoneNumber,
+        password: values.password,
+        address: [
+          `House ${values.HouseNo}`,
+          `Road ${values.roadNo}`,
+          values.upzilla,
+          values.district,
+          values.division,
+        ].join(", "),
       });
       // message.success("Signup successful!");
       if (response.status == 200) {
@@ -51,7 +45,7 @@ const ShopSignupForm = () => {
   const onDivisionChange = (value) => {
     const division = divisions.find((div) => div.name === value);
     setDistrictOptions(
-      division ? division.districts.map((dist) => dist.name) : []
+      division ? division.districts.map((dist) => dist.name) : [],
     );
     setUpzillaOptions([]);
     form.setFieldsValue({ district: undefined, upzilla: undefined });

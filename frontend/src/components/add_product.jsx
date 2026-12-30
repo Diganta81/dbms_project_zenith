@@ -364,7 +364,7 @@ import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/addProduct.css";
 import { useData } from "./Datacontext.jsx";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const CreateProductPage = () => {
   const { shopData, setShopData } = useData();
@@ -374,7 +374,7 @@ const CreateProductPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const data = location.state || {};
-  const { categories = [], license_no } = data;
+  const { categories = [] } = data;
 
   const [productName, setProductName] = useState("");
   const [brandName, setBrandName] = useState("");
@@ -394,17 +394,10 @@ const CreateProductPage = () => {
       availability: availability,
       sub_id: subcategory,
       discount: discount,
-      license_no: license_no,
     };
 
     try {
-      const response = await fetch(`${API_URL}/shop/add_product`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(send_data),
-      });
+      const response = await apiPost("/shop/add_product", send_data);
       if (response.status == 200) {
         message.success("Product added");
         navigate("/shopProfile");

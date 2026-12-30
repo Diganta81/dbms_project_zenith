@@ -106,7 +106,7 @@ import { Button, Dropdown, Menu } from "antd";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const CategoryDropdown = () => {
   const {
@@ -122,16 +122,9 @@ const CategoryDropdown = () => {
   const handleClick = async (category, subcategory, id) => {
     setSubcategoryClicked(true);
     try {
-      const response = await fetch(
-        `${API_URL}/productsundersubcategory`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ sub_id: id }),
-        }
-      );
+      const response = await apiPost("/productsundersubcategory", {
+        sub_id: id,
+      });
 
       if (response.status === 200) {
         const subcategoryResults = await response.json();

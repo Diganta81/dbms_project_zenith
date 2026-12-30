@@ -2,7 +2,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import { Button, DatePicker, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const { Option } = Select;
 
@@ -133,18 +133,12 @@ const SignupForm = () => {
     // Save form data and uploaded files
     // You can perform API call or any other logic to save the data
     try {
-      const response = await fetch(`${API_URL}/customerSignUp`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: `${values.firstName} ${values.lastName}`,
-          phone_number: values.phoneNumber,
-          e_mail: values.email,
-          birthday: values.dob.format("YYYY-MM-DD"),
-          password: values.password,
-        }),
+      const response = await apiPost("/customerSignUp", {
+        name: `${values.firstName} ${values.lastName}`,
+        phone_number: values.phoneNumber,
+        e_mail: values.email,
+        birthday: values.dob.format("YYYY-MM-DD"),
+        password: values.password,
       });
       // message.success("Signup successful!");
       if (response.status == 200) {

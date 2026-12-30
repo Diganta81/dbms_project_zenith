@@ -4,18 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
 
 import "../styles/login.css";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 function Login() {
-  const {
-    customerData,
-    setCustomerData,
-    isLoggedIn,
-    setIsLoggedIn,
-    shopData,
-    setShopData,
-    isShopLoggedIn,
-    setIsShopLoggedIn,
-  } = useData();
+  const { startSession } = useData();
   const [formData, setFormData] = useState({
     phone_number: "",
     password: "",
@@ -50,26 +41,15 @@ function Login() {
     console.log("here");
 
     try {
-      const response = await fetch(`${API_URL}/customerlogin`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
+      const response = await apiPost("/customerlogin", formData);
       if (response.status == 200) {
-        const customer_data = await response.json();
-        // Redirect to a new page upon successful login
-        console.log("login successful");
-        setIsLoggedIn(true);
+        startSession("customer", await response.json());
         message.success("Login successful");
 
-        setCustomerData(customer_data);
         navigate("/");
       } else {
         // Handle unsuccessful login (show error message, etc.)
-        console.error("Login failed");
-        message.error("Login failed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during login:", error);
@@ -102,25 +82,14 @@ function Login() {
     console.log("here");
 
     try {
-      const response = await fetch(`${API_URL}/shopLogin`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(shopLogin),
-      });
+      const response = await apiPost("/shopLogin", shopLogin);
       if (response.status == 200) {
-        const data = await response.json();
-        console.log("login successful");
+        startSession("shop", await response.json());
         message.success("Login successful");
-        // Redirect to a new page upon successful login
-        setShopData(data[0]);
-        setIsShopLoggedIn(true);
         navigate("/shopProfile");
       } else {
         // Handle unsuccessful login (show error message, etc.)
-        console.error("Login failed");
-        message.error("Login failed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during login:");

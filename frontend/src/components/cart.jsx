@@ -8,29 +8,15 @@ import "../styles/cart.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
-import { API_URL, imageUrl } from "../config/config.js";
+import { imageUrl } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 const Cart = () => {
   const Navigate = useNavigate();
-  const {
-    isLoggedIn,
-    customerData,
-    setTotalAmount,
-  } = useData();
+  const { isLoggedIn, setTotalAmount } = useData();
   const [products, setProducts] = useState([]);
-  const phone_number = customerData[0]?.phone_number;
-
-  const post = (path, body) =>
-    fetch(`${API_URL}${path}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ customer_phone: phone_number, ...body }),
-    });
-
   const fetchProducts = async () => {
     try {
-      const response = await post("/show_cart");
+      const response = await apiPost("/show_cart");
       if (response.status === 200) {
         setProducts(await response.json());
       } else {
@@ -42,13 +28,13 @@ const Cart = () => {
   };
 
   useEffect(() => {
-    if (phone_number) fetchProducts();
-  }, [phone_number]);
+    if (isLoggedIn) fetchProducts();
+  }, [isLoggedIn]);
 
   // Save the change, then show what the database now holds.
   const changeCart = async (path, body) => {
     try {
-      const response = await post(path, body);
+      const response = await apiPost(path, body);
       if (response.status !== 200) {
         message.error(await response.text());
       }
@@ -82,7 +68,7 @@ const Cart = () => {
       return;
     }
     try {
-      const response = await post("/checkout");
+      const response = await apiPost("/checkout");
       if (response.status == 200) {
         const { total } = await response.json();
         setTotalAmount(total);

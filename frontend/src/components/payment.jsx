@@ -12,8 +12,9 @@ import {
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
-import { API_URL, imageUrl } from "../config/config.js";
+import { imageUrl } from "../config/config.js";
 import divisions from "./division";
+import { apiPost } from "../config/api.js";
 
 const { Panel } = Collapse;
 const { Option } = Select;
@@ -24,18 +25,9 @@ const CheckoutCollapse = () => {
   const Navigate = useNavigate();
   const { customerData, setCustomerData, totalAmount } = useData();
   const [products, setProducts] = useState([]);
-  const phone_number = customerData[0].phone_number;
   const getProducts = async () => {
     try {
-      const response = await fetch(`${API_URL}/show_cart`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customer_phone: phone_number,
-        }),
-      });
+      const response = await apiPost("/show_cart");
       const data = await response.json();
       setProducts(data);
     } catch (error) {
@@ -64,19 +56,12 @@ const CheckoutCollapse = () => {
 
   const handleFormSubmit = async () => {
     try {
-      const response = await fetch(`${API_URL}/confirm_order`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customer_phone: phone_number,
-          billing_address: [
-            formData.address,
-            formData.district,
-            formData.division,
-          ].join(", "),
-        }),
+      const response = await apiPost("/confirm_order", {
+        billing_address: [
+          formData.address,
+          formData.district,
+          formData.division,
+        ].join(", "),
       });
 
       if (response.status === 200) {

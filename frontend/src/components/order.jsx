@@ -33,7 +33,8 @@ import { Button, Card, Checkbox, Col, Row, Typography, message } from "antd";
 import moment from "moment";
 import React, { useState } from "react";
 import { useData } from "./Datacontext.jsx";
-import { API_URL, imageUrl } from "../config/config.js";
+import { imageUrl } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 const { Meta } = Card;
 const { Title, Text } = Typography;
 
@@ -52,21 +53,14 @@ const OrderShowingComponent = () => {
   const handleConfirmOrder = async () => {
     // Perform order confirmation logic here
     try {
-      const response = await fetch(`${API_URL}/shop_confirmation`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          shop_license: shopLicense,
-          products: selectedProducts,
-        }),
+      const response = await apiPost("/shop_confirmation", {
+        products: selectedProducts,
       });
 
       if (response.status == 200) {
         message.success("Order confirmed successfully");
         const updatedOrderData = orderData.filter(
-          (order) => !selectedProducts.includes(order)
+          (order) => !selectedProducts.includes(order),
         );
         setOrderData(updatedOrderData);
 
@@ -87,7 +81,9 @@ const OrderShowingComponent = () => {
         {orderData.map((order, index) => (
           <Col key={index} xs={24} sm={12} md={8} lg={6}>
             <Card
-              cover={<img alt={order.product_name} src={imageUrl(order.image)} />}
+              cover={
+                <img alt={order.product_name} src={imageUrl(order.image)} />
+              }
               actions={[
                 <Checkbox
                   key="select"

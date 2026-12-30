@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/header.css";
 import { useData } from "./Datacontext";
 import CategoryMenu from "./categoryMenu";
-import { API_URL } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const Header = ({ userPage }) => {
   const {
@@ -30,6 +30,7 @@ const Header = ({ userPage }) => {
     categoryData,
     setCategoryData,
     setSubcategoryClicked,
+    endSession,
   } = useData();
   const [isUserIconHovered, setIsUserIconHovered] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -49,13 +50,7 @@ const Header = ({ userPage }) => {
   const handleSearch = async () => {
     try {
       // Adjust the API endpoint accordingly
-      const response = await fetch(`${API_URL}/searchbar`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ text: searchTerm }),
-      });
+      const response = await apiPost("/searchbar", { text: searchTerm });
 
       if (response.status === 200) {
         const searchResults = await response.json();
@@ -94,15 +89,8 @@ const Header = ({ userPage }) => {
     setCategoryClicked(!categoryClicked);
   };
   const handleLogout = () => {
-    if (isShopLoggedIn) {
-      setIsShopLoggedIn(false);
-      setShopData({});
-      message.success("Logged out successfully");
-    } else if (isLoggedIn) {
-      message.success("Logged out successfully");
-      setIsLoggedIn(false);
-      setCustomerData({});
-    }
+    endSession();
+    message.success("Logged out successfully");
     navigate("/");
   };
 
