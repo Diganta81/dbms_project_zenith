@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiGet } from "../config/api.js";
 import { imageUrl } from "../config/config.js";
+import { loadRecommended, loadViewed } from "../config/recommend.js";
 import "../styles/home_page.css";
 import { useData } from "./Datacontext.jsx";
 import ProductGrid from "./ProductGrid.jsx";
+import ProductRow from "./ProductRow.jsx";
 
 // id is the category in the database.
 const heroPhotos = [
@@ -162,6 +164,19 @@ const HomePage = () => {
           ))}
         </div>
       </section>
+
+      {isLoggedIn && (
+        <ProductRow
+          className="container home-section"
+          title="Recommended for you"
+          load={loadRecommended}
+        />
+      )}
+      <ProductRow
+        className="container home-section"
+        title="Recently viewed"
+        load={loadViewed}
+      />
 
       {deals?.length !== 0 && (
         <section className="container home-section">
