@@ -1,153 +1,128 @@
-import { message } from "antd";
-import React, { useState } from "react";
+import { Popover, message } from "antd";
+import { useEffect, useState } from "react";
 import { BiLogOut } from "react-icons/bi";
-import { FaUserCircle } from "react-icons/fa";
-import { FiShoppingCart } from "react-icons/fi";
+import { FiChevronDown, FiShoppingBag, FiUser } from "react-icons/fi";
 import { IoSearch } from "react-icons/io5";
-import { RiLoginBoxLine } from "react-icons/ri";
-import { useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate, useSearchParams } from "react-router-dom";
+import { apiGet } from "../config/api.js";
 import "../styles/header.css";
-import { useData } from "./Datacontext";
-import CategoryMenu from "./categoryMenu";
-import { apiPost } from "../config/api.js";
+import CategoryMenu from "./categoryMenu.jsx";
+import { useData } from "./Datacontext.jsx";
 
-const Header = ({ userPage }) => {
+const Header = () => {
   const {
-    showProduct,
-    setShowProduct,
     isLoggedIn,
-    setIsLoggedIn,
-    searchText,
-    setSearchText,
     isShopLoggedIn,
-    setIsShopLoggedIn,
-    shopData,
-    setShopData,
-    customerData,
-    setCustomerData,
-    showSubMenu,
-    setShowSubMenu,
     categoryData,
     setCategoryData,
-    setSubcategoryClicked,
     endSession,
   } = useData();
-  const [isUserIconHovered, setIsUserIconHovered] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [categoryClicked, setCategoryClicked] = useState(false);
   const navigate = useNavigate();
-  const handleLoginClick = () => {
-    navigate("/login");
-  };
+  const [params] = useSearchParams();
+  const query = params.get("q") || "";
+  const [searchTerm, setSearchTerm] = useState(query);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const handleSearchTermChange = (event) => {
-    setSearchTerm(event.target.value);
-  };
-  const handleUserIconHover = () => {
-    setIsUserIconHovered((prevIsUserIconHovered) => !prevIsUserIconHovered);
-  };
+  // Keep the box in step with the page, also when going back.
+  useEffect(() => setSearchTerm(query), [query]);
 
-  const handleSearch = async () => {
-    try {
-      // Adjust the API endpoint accordingly
-      const response = await apiPost("/searchbar", { text: searchTerm });
-
-      if (response.status === 200) {
-        const searchResults = await response.json();
-        setShowProduct(searchResults);
-        setSubcategoryClicked(false);
-        setSearchText(searchTerm);
-        // Navigate to the search results page with the products as a prop
-        // navigate("/searchbar", { state: { products: searchResults } });
-        navigate("/searchbar");
-      } else {
-        console.error("Error fetching search results");
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const response = await apiGet("/");
+        if (response.status === 200) setCategoryData(await response.json());
+      } catch (error) {
+        console.error("Error loading categories:", error);
       }
-    } catch (error) {
-      console.error("Error during search:", error);
-    }
-  };
-  const handleHomeClick = () => {
-    navigate("/");
+    };
+    loadCategories();
+  }, [setCategoryData]);
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const text = searchTerm.trim();
+    if (text) navigate(`/searchbar?q=${encodeURIComponent(text)}`);
   };
 
-  const handleCategorySelect = (category, subcategory) => {
-    console.log("Selected Category:", category);
-    console.log("Selected Subcategory:", subcategory);
-  };
-
-  const handleUserProfileClick = () => {
-    if (isShopLoggedIn) {
-      navigate("/shopProfile");
-    } else if (isLoggedIn) {
-      navigate("/customerProfile");
-    } else {
-      message.error("Please login first");
-    }
-  };
-  const handleCategoryClick = () => {
-    setCategoryClicked(!categoryClicked);
-  };
   const handleLogout = () => {
     endSession();
     message.success("Logged out successfully");
     navigate("/");
   };
 
-  const handleCartClick = () => {
-    navigate("/cart");
-  };
-
   return (
-    <>
-      <header className="homepage-header">
-        <div className="header-left-side">
-          <div className="header-logo">
-            <img
-              src="project_logo.png"
-              alt="This is the logo of the page"
-              className="page-logo"
-            />
-          </div>
-          <div className="left-side-buttons">
-            <h2 onClick={handleHomeClick}>Home</h2>
-            <h2>Deals</h2>
-            <div>
-              <h2 onClick={handleCategoryClick}>Categories</h2>
-              {categoryClicked && <CategoryMenu />}
-            </div>
-          </div>
-        </div>
-        <div className="header-middle">
+    <header className="site-header">
+      <div className="container">
+        <Link to="/" className="header-logo" aria-label="Zenith home">
+          <img src="/project_logo.png" alt="Zenith" />
+        </Link>
+
+        <nav className="header-links">
+          <Popover
+            trigger="click"
+            placement="bottomLeft"
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            content={
+              <CategoryMenu
+                categories={categoryData}
+                onSelect={() => setMenuOpen(false)}
+              />
+            }
+          >
+            <button type="button">
+              Categories <FiChevronDown />
+            </button>
+          </Popover>
+          <NavLink to="/deals">Deals</NavLink>
+        </nav>
+
+        <form className="header-search" role="search" onSubmit={handleSearch}>
           <input
             type="text"
-            placeholder=""
+            placeholder="Search products"
+            aria-label="Search products"
             value={searchTerm}
-            onChange={handleSearchTermChange}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            onChange={(event) => setSearchTerm(event.target.value)}
           />
-          <IoSearch onClick={handleSearch} className="header-search-logo" />
-        </div>
-        <div className="header-right-side">
-          {isLoggedIn == false && isShopLoggedIn == false && (
-            <div className="header-login">
-              <RiLoginBoxLine onClick={handleLoginClick} />
-            </div>
+          <button type="submit" aria-label="Search">
+            <IoSearch />
+          </button>
+        </form>
+
+        <div className="header-icons">
+          {isLoggedIn && (
+            <Link to="/cart" aria-label="Cart" title="Cart">
+              <FiShoppingBag />
+            </Link>
           )}
-          <div className="header-shoppingCart">
-            <FiShoppingCart onClick={handleCartClick} />
-          </div>
-          <div className="user-profile">
-            <FaUserCircle onClick={handleUserProfileClick} />
-          </div>
-          {(isLoggedIn == true || isShopLoggedIn == true) && (
-            <div className="header-user">
-              <BiLogOut onClick={handleLogout} />
-            </div>
+          {isLoggedIn || isShopLoggedIn ? (
+            <>
+              <Link
+                to={isShopLoggedIn ? "/shopProfile" : "/customerProfile"}
+                aria-label="My account"
+                title="My account"
+              >
+                <FiUser />
+              </Link>
+              <button
+                type="button"
+                className="header-user"
+                onClick={handleLogout}
+                aria-label="Log out"
+                title="Log out"
+              >
+                <BiLogOut />
+              </button>
+            </>
+          ) : (
+            <Link className="btn btn-small" to="/login">
+              Log in
+            </Link>
           )}
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   );
 };
 

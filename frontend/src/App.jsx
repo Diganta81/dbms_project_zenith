@@ -1,69 +1,76 @@
-import React from "react";
 import {
   Navigate,
   Route,
   BrowserRouter as Router,
   Routes,
 } from "react-router-dom";
-import { DataProvider, useData } from "./components/Datacontext.jsx";
-import AddProduct from "./components/add_product.jsx";
+import AccountLayout from "./components/AccountLayout.jsx";
 import AfterSignUp from "./components/afterSignup.jsx";
-import CustomerProfile from "./components/customerProfile.jsx";
-import Delete from "./components/delete_product.jsx";
-import HomePage from "./components/home_page.jsx";
-import Login from "./components/login.jsx";
-import ProductDetails from "./components/productDetails.jsx";
-import ProductDisplay from "./components/productDisplay.jsx";
-import ShopLogin from "./components/shopLogin.jsx";
-import ShopProfile from "./components/shop_profile.jsx";
-
+import AddProduct from "./components/add_product.jsx";
 import Cart from "./components/cart.jsx";
-import CategoryMenu from "./components/categoryMenu.jsx";
+import CustomerProfile from "./components/customerProfile.jsx";
+import { DataProvider, useData } from "./components/Datacontext.jsx";
+import HomePage from "./components/home_page.jsx";
+import Layout from "./components/Layout.jsx";
+import Login from "./components/login.jsx";
 import OrderHistory from "./components/order_history.jsx";
 import Payment from "./components/payment.jsx";
 import PaymentHistory from "./components/payment_history.jsx";
+import ProductDetails from "./components/productDetails.jsx";
+import ProductDisplay from "./components/productDisplay.jsx";
 import ShopSignUp from "./components/shopSignup.jsx";
+import ShopProfile from "./components/shop_profile.jsx";
 import Update from "./components/update_product.jsx";
 import UserSignUp from "./components/userSignup.jsx";
 
-// Login data is lost on a page refresh, so these pages must not assume it.
 const RequireCustomer = ({ children }) => {
   const { isLoggedIn } = useData();
   return isLoggedIn ? children : <Navigate to="/login" replace />;
 };
 const RequireShop = ({ children }) => {
   const { isShopLoggedIn } = useData();
-  return isShopLoggedIn ? children : <Navigate to="/login" replace />;
+  return isShopLoggedIn ? children : <Navigate to="/login?as=shop" replace />;
 };
 
-const App = () => {
-  return (
-    <Router>
-      <DataProvider>
-        <Routes>
-          <Route path="/" element={<HomePage user={false} />} />
-          <Route path="/login" element={<Login />} />
-          {/* <Route path="/shopDashboard" element={<ShopDashboard />} />
-        <Route path="/userDashboard" element={<UserDashboard />} /> */}
+const customer = (page) => <RequireCustomer>{page}</RequireCustomer>;
+const shop = (page) => <RequireShop>{page}</RequireShop>;
+
+const App = () => (
+  <Router>
+    <DataProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
           <Route path="/searchbar" element={<ProductDisplay />} />
-          <Route path="/shopLogin" element={<ShopLogin />} />
+          <Route path="/deals" element={<ProductDisplay deals />} />
           <Route path="/productDetails" element={<ProductDetails />} />
-          <Route path="/customerProfile" element={<RequireCustomer><CustomerProfile /></RequireCustomer>} />
-          <Route path="/shopProfile" element={<RequireShop><ShopProfile /></RequireShop>} />
-          <Route path="/deleteProduct" element={<Delete />} />
-          <Route path="/addProduct" element={<RequireShop><AddProduct /></RequireShop>} />
-          <Route path="/afterSignup" element={<AfterSignUp />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/payment" element={customer(<Payment />)} />
+
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/shopLogin"
+            element={<Navigate to="/login?as=shop" replace />}
+          />
           <Route path="/userSignup" element={<UserSignUp />} />
           <Route path="/shopSignup" element={<ShopSignUp />} />
-          <Route path="/payment" element={<RequireCustomer><Payment /></RequireCustomer>} />
-          <Route path="/categoryMenu" element={<CategoryMenu />} />
-          <Route path="/orderHistory" element={<RequireCustomer><OrderHistory /></RequireCustomer>} />
-          <Route path="/paymentHistory" element={<RequireCustomer><PaymentHistory /></RequireCustomer>} />
-          <Route path="/update" element={<RequireShop><Update /></RequireShop>} />
-        </Routes>
-      </DataProvider>
-    </Router>
-  );
-};
+          <Route path="/afterSignup" element={<AfterSignUp />} />
+
+          <Route element={customer(<AccountLayout />)}>
+            <Route path="/customerProfile" element={<CustomerProfile />} />
+            <Route path="/orderHistory" element={<OrderHistory />} />
+            <Route path="/paymentHistory" element={<PaymentHistory />} />
+          </Route>
+
+          <Route path="/shopProfile" element={shop(<ShopProfile />)} />
+          <Route path="/addProduct" element={shop(<AddProduct />)} />
+          <Route path="/update" element={shop(<Update />)} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </DataProvider>
+  </Router>
+);
+
 export default App;
