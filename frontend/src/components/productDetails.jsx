@@ -8,6 +8,7 @@ import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import { API_URL } from "../config/config.js";
+import { Navigate } from "react-router-dom";
 const ProductDetailsPage = () => {
   const {
     customerData,
@@ -18,9 +19,7 @@ const ProductDetailsPage = () => {
     setCartProducts,
   } = useData();
   const product = clickedProduct;
-  const phone_number = customerData[0].phone_number;
-  console.log(customerData[0].phone_number);
-  console.log("clicked product:", product);
+  const phone_number = customerData[0]?.phone_number; // guests have none
   const {
     product_name,
     brand_name,
@@ -33,16 +32,19 @@ const ProductDetailsPage = () => {
     description,
     specification,
   } = product;
-  console.log("product", product);
   const name = product_name;
-  const Rating = 4.5;
   const [reviews, setReviews] = useState([]);
   const [opinion, setOpinion] = useState("");
   const [rating, setRating] = useState(0);
   const [quantityCounter, setQuantityCounter] = useState(1);
+  const Rating = reviews.length
+    ? (
+        reviews.reduce((sum, review) => sum + Number(review.rating), 0) /
+        reviews.length
+      ).toFixed(1)
+    : "No reviews yet";
   const handleAddQuantity = () => {
     setQuantityCounter(quantityCounter + 1);
-    console.log("quantityCounter", quantityCounter);
   };
   const handleReduceQuantity = () => {
     if (quantityCounter > 1) {
@@ -50,15 +52,13 @@ const ProductDetailsPage = () => {
     }
   };
   const handleSubmit = async (event) => {
-    console.log("inside submit review", phone_number);
     event.preventDefault();
     if (isLoggedIn == false) {
       alert("Please login to submit review");
       return;
     } else {
       try {
-        console.log("inside submit review");
-        const response = await fetch(`${API_URL}/submit_review`, {
+        const response = await fetch(`${API_URL}/make_review`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -73,12 +73,19 @@ const ProductDetailsPage = () => {
         });
 
         if (response.status !== 200) {
-          throw new Error("Error submitting review");
+          message.error(
+            response.status === 409
+              ? "You already reviewed this product"
+              : await response.text()
+          );
         } else if (response.status == 200) {
-          console.log("Review submitted successfully");
-          setReviews([...reviews, { phone_number, name, opinion, rating }]);
+          message.success("Review submitted");
+          setReviews([
+            ...reviews,
+            { name: customerData[0].name, opinion, rating },
+          ]);
           setOpinion("");
-          setRating("");
+          setRating(0);
         }
       } catch (error) {
         console.error("Error submitting review:", error);
@@ -109,10 +116,9 @@ const ProductDetailsPage = () => {
           }),
         });
         if (response.status == 200) {
-          console.log("Product added to cart");
           message.success("Product added to cart");
         } else {
-          message.error("error");
+          message.error(await response.text());
         }
       } catch (error) {
         console.error("Error adding to cart:", error);
@@ -121,7 +127,6 @@ const ProductDetailsPage = () => {
     }
   };
   useEffect(() => {
-    console.log("inside the function");
     const fetchReviews = async () => {
       try {
         const response = await fetch(`${API_URL}/show_reviews`, {
@@ -129,13 +134,11 @@ const ProductDetailsPage = () => {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ product_id: id, shop_license: license_no }),
+          body: JSON.stringify({ product_id: id, shop_license }),
         });
-        console.log("response", response.status);
 
         if (response.status === 200) {
           const res = await response.json();
-          console.log("res", res);
           setReviews(res);
         } else {
           console.error("Error fetching reviews");
@@ -144,9 +147,10 @@ const ProductDetailsPage = () => {
         console.error("Error during fetch reviews:", error);
       }
     };
-    console.log("Inside use effect");
-    fetchReviews();
-  }, []);
+    if (id) fetchReviews();
+  }, [id, shop_license]);
+
+  if (!id) return <Navigate to="/" replace />;
   return (
     <div>
       <Header />
@@ -168,7 +172,9 @@ const ProductDetailsPage = () => {
             </div>
             <div className="top-right-product-price">
               <p>Price:</p>
-              <p className="second">{price}</p>
+              <p className="second">
+                Rs.{discounted_price} {discount && <del>{price}</del>}
+              </p>
             </div>
             <div className="top-right-product-quantity">
               <p>Quantity</p>
