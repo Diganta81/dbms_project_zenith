@@ -20,6 +20,7 @@ New, empty database: import `zenith_final.sql`. It already contains every fix.
 Existing database: back it up, then run each file in `migrations/` once, in order.
 
     pg_dump -U postgres -d Test -f backup.sql
+    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/000_add_missing_tables.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/001_fix_signup.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/002_generate_ids.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/003_fix_orders.sql
