@@ -62,6 +62,12 @@ The rules are in the database, so no route can go around them:
 `order_table` and `history` hold the orders from before this and are no longer
 used.
 
+## Notifications
+
+Triggers write a row in `notification` for a new order status, a refund, and a
+lower price or new stock of a product in `product_watch`. `remind_cart` adds the
+cart reminder when the customer opens the website.
+
 ## Images
 
 Uploaded images are stored in the table `upload` and served at
