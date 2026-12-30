@@ -76,3 +76,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.order-list {
+  display: grid;
+  gap: 20px;
+}
+.order-head,
+.order-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-head {
+  margin-bottom: 18px;
+}
+.order-foot {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
