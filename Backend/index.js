@@ -630,6 +630,8 @@ router.post('/show_payment_history', requireCustomer,async(req,res)=>{
 const app=express();
 // Behind the proxy of a web host, the address of the visitor is in a header.
 if(process.env.TRUST_PROXY) app.set('trust proxy',Number(process.env.TRUST_PROXY));
+// For the web host. Does not use the database, so that it can go to sleep.
+app.get('/health',(req,res)=>{ res.send('ok'); });
 app.use(express.json());
 app.use(cors());
 app.options('*',cors());
@@ -640,7 +642,11 @@ app.use(router);
 
 
 const PORT=process.env.PORT || 3000;
-app.listen(PORT,()=>{
-  console.log(`Server is listening on port ${PORT}`);
-});
+if(require.main===module){
+  app.listen(PORT,()=>{
+    console.log(`Server is listening on port ${PORT}`);
+  });
+}
+
+module.exports=app; // for the tests
 
