@@ -9,6 +9,9 @@
   "scripts": {
     "start": "node index.js",
     "migrate": "node migrate.js",
+    "start:neon": "node -r ./use_neon.js index.js",
+    "migrate:neon": "node -r ./use_neon.js migrate.js",
+    "create-admin:neon": "node -r ./use_neon.js create_admin.js",
     "test": "node --test",
     "create-admin": "node create_admin.js"
   },
