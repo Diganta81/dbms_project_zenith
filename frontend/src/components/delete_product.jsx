@@ -10,14 +10,14 @@ const ObjectPage = () => {
   const { product_id, license_no, shopData } = location.state || {};
   async function handleClick() {
     try {
-      const response = await fetch(`${API_URL}/deleteProduct`, {
+      const response = await fetch(`${API_URL}/shop_delete_product`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           product_id: product_id,
-          license_no: license_no,
+          shop_license: license_no,
         }),
       });
 

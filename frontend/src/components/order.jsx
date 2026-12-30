@@ -51,7 +51,6 @@ const OrderShowingComponent = () => {
 
   const handleConfirmOrder = async () => {
     // Perform order confirmation logic here
-    console.log("Selected Products:", selectedProducts);
     try {
       const response = await fetch(`${API_URL}/shop_confirmation`, {
         method: "POST",
@@ -74,7 +73,7 @@ const OrderShowingComponent = () => {
         // Clear selectedProducts
         setSelectedProducts([]);
       } else {
-        message.error("Error confirming order");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error confirming order", error);
@@ -91,6 +90,7 @@ const OrderShowingComponent = () => {
               cover={<img alt={order.product_name} src={order.image} />}
               actions={[
                 <Checkbox
+                  key="select"
                   checked={selectedProducts.includes(order)}
                   onChange={() => handleProductSelection(order)}
                 />,
@@ -115,7 +115,11 @@ const OrderShowingComponent = () => {
           </Col>
         ))}
       </Row>
-      <Button type="primary" onClick={handleConfirmOrder}>
+      <Button
+        type="primary"
+        disabled={selectedProducts.length === 0}
+        onClick={handleConfirmOrder}
+      >
         Confirm Order
       </Button>
     </div>

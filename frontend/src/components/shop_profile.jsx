@@ -8,42 +8,34 @@ import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import Order from "./order.jsx";
 import { API_URL } from "../config/config.js";
+import { message } from "antd";
 const ShopProfile = () => {
   const {
     shopData,
     setShopData,
-    shopLicense,
     setShopLicense,
-    orderData,
     setOrderData,
-    clickedProduct,
     setClickedProduct,
   } = useData();
-  const { address, e_mail, license_no, name, password, phone_no } = shopData;
+  const { address, license_no, name } = shopData;
   const [orderClicked, setOrderClicked] = useState(false);
   const navigate = useNavigate();
   const [shopProducts, setShopProducts] = useState([]);
-  const [tempProducts, setTempProducts] = useState([]);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const [confirmed, setConfirmed] = useState([]);
+  const [openMenuId, setOpenMenuId] = useState(null);
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${API_URL}/shopshowProducts`, {
+      const response = await fetch(`${API_URL}/shop_show_products`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ license_No: license_no }),
       });
-      const response_json = await response.json();
-      setShopProducts(response_json);
-      setTempProducts(response_json.slice(0, 5));
-      console.log("Show Products", shopProducts);
       if (response.status == 200) {
-        // navigate("/searchbar", { state: { products: response_json } });
-        console.log("Show Products", shopProducts);
+        setShopProducts(await response.json());
+      } else {
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during show:", error);
@@ -52,36 +44,28 @@ const ShopProfile = () => {
 
   useEffect(() => {
     fetchProducts();
-  }, [shopProducts]);
-  console.log("shop data", shopData);
+  }, [license_no]);
 
-  console.log("shop products", shopProducts);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  // Deleting the last item of a page must not leave an empty page behind.
+  const pageStart = currentIndex < shopProducts.length ? currentIndex : 0;
+  const visibleProducts = shopProducts.slice(pageStart, pageStart + 5);
 
   const handlePrevious = () => {
-    const previousIndex = Math.max(0, currentIndex - 5);
-    const previousProducts = shopProducts.slice(
-      previousIndex,
-      previousIndex + 5
-    );
-    setTempProducts(previousProducts);
-    setCurrentIndex(previousIndex);
+    setCurrentIndex(Math.max(0, pageStart - 5));
   };
   const handleItemClick = () => {
     setOrderClicked(false);
   };
   const handleOrderClick = () => {
-    console.log("before function", orderClicked);
     const temp = !orderClicked;
-    console.log("after function", temp);
     setOrderClicked(temp);
     if (temp == true) {
       handleOrder();
     }
   };
-  const handleOrder = async (e) => {
-    console.log("orderClicked", orderClicked);
+  const handleOrder = async () => {
     setShopLicense(license_no);
     try {
       const response = await fetch(`${API_URL}/show_orders`, {
@@ -91,38 +75,10 @@ const ShopProfile = () => {
         },
         body: JSON.stringify({ shop_license: license_no }),
       });
-      const response_json = await response.json();
-      console.log("orders:", response_json);
       if (response.status == 200) {
-        setOrderData(response_json);
+        setOrderData(await response.json());
       } else {
-        console.error("Error during show:", error);
-      }
-    } catch (error) {
-      console.error("Error during show:", error);
-    }
-  };
-
-  const handleConfirmOrder = async (e) => {
-    const temp = [];
-    for (let i = 0; i < orderData.length; i++) {
-      temp.push({
-        product_id: orderData[i].id,
-        license: license_no,
-        id: orderData[i].cid,
-      });
-    }
-    try {
-      const response = await fetch(`${API_URL}/confirm_order`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(temp),
-      });
-      console.log("temp", temp);
-      if (response.status == 200) {
-        console.log("Order confirmed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during show:", error);
@@ -130,17 +86,7 @@ const ShopProfile = () => {
   };
 
   const handleNext = () => {
-    const nextIndex = currentIndex + 5;
-
-    if (nextIndex < shopProducts.length) {
-      setTempProducts(shopProducts.slice(nextIndex, nextIndex + 5));
-      setCurrentIndex(nextIndex);
-    } else {
-      setTempProducts(
-        shopProducts.slice(currentIndex, shopProducts.length - 1)
-      );
-      setCurrentIndex(shopProducts.length - 1);
-    }
+    if (pageStart + 5 < shopProducts.length) setCurrentIndex(pageStart + 5);
   };
 
   function truncateText(text, maxLength) {
@@ -151,12 +97,11 @@ const ShopProfile = () => {
   }
 
   const handleProductShow = (product) => {
-    console.log("Product:", product);
     setClickedProduct(product);
   };
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
+  const toggleMenu = (productId) => {
+    setOpenMenuId(openMenuId === productId ? null : productId);
   };
   const handleAddProduct = async (e) => {
     e.preventDefault();
@@ -172,13 +117,11 @@ const ShopProfile = () => {
         }
       );
       const response_json = await response.json();
-      console.log("Create", response_json);
       const data = {
         categories: response_json,
         license_no: license_no,
       };
       if (response.status == 200) {
-        console.log("Create", response_json);
         navigate("/addProduct", { state: data });
       }
     } catch (error) {
@@ -192,22 +135,23 @@ const ShopProfile = () => {
   };
   const handleDelete = async (product_id) => {
     try {
-      const response = await fetch(`${API_URL}/deleteProduct`, {
+      const response = await fetch(`${API_URL}/shop_delete_product`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           product_id: product_id,
-          license_no: license_no,
+          shop_license: license_no,
         }),
       });
 
       if (response.status == 200) {
-        navigate("/shopProfile", { state: { shopData: shopData } });
-        console.log("Delete successful");
+        message.success("Product deleted");
+        setOpenMenuId(null);
+        fetchProducts();
       } else {
-        console.error("Delete failed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during delete:", error);
@@ -224,7 +168,7 @@ const ShopProfile = () => {
         <div className="p-8">
           <div className="mb-8">
             <h1 className="text-3xl font-bold shop-name">{name}</h1>
-            <p className="text-gray-600 mb-2">Shop Location</p>
+            <p className="text-gray-600 mb-2">{address || "Shop Location"}</p>
             {/* Other shop information goes here */}
           </div>
 
@@ -274,7 +218,7 @@ const ShopProfile = () => {
                 {/* Products */}
                 <div className="w-100">
                   <div className="grid grid-cols-3 gap-4">
-                    {tempProducts.map((product) => (
+                    {visibleProducts.map((product) => (
                       <div key={product.id} className="shop-product-card">
                         <div className="shop-product-image">
                           <img
@@ -302,13 +246,13 @@ const ShopProfile = () => {
                                 className="text-gray-500"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  toggleMenu(); // Toggle menu visibility
+                                  toggleMenu(product.id); // Toggle menu visibility
                                 }}
                               />
                             </button>
                           </div>
                           {/* Dropdown menu */}
-                          {isMenuOpen && (
+                          {openMenuId === product.id && (
                             <div className="absolute bottom-16 hover-dots right-4 mt-2 border rounded shadow-md">
                               {/* Dropdown menu items */}
                               <button
@@ -335,14 +279,14 @@ const ShopProfile = () => {
                   <div className="shop-buttons">
                     <button
                       onClick={handlePrevious}
-                      disabled={currentIndex === 0}
+                      disabled={pageStart === 0}
                       className="button-style"
                     >
                       Previous
                     </button>
                     <button
                       onClick={handleNext}
-                      disabled={currentIndex + 5 >= shopProducts.length}
+                      disabled={pageStart + 5 >= shopProducts.length}
                       className="button-style"
                     >
                       Next
