@@ -20,6 +20,7 @@ export const DataProvider = ({ children }) => {
   const [shopData, setShopData] = useState({});
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isShopLoggedIn, setIsShopLoggedIn] = useState(false);
+  const [adminName, setAdminName] = useState(""); // empty when no admin is logged in
   const [cartProducts, setCartProducts] = useState([]);
   const [clickedProduct, setClickedProduct] = useState({});
   const [searchText, setSearchText] = useState("");
@@ -35,14 +36,14 @@ export const DataProvider = ({ children }) => {
   const [sessionChecked, setSessionChecked] = useState(!getToken());
 
   const showUser = (role, user) => {
-    const isCustomer = role === "customer";
-    setIsLoggedIn(isCustomer);
-    setCustomerData(isCustomer ? [user] : {});
-    setIsShopLoggedIn(!isCustomer);
-    setShopData(isCustomer ? {} : user);
+    setIsLoggedIn(role === "customer");
+    setCustomerData(role === "customer" ? [user] : {});
+    setIsShopLoggedIn(role === "shop");
+    setShopData(role === "shop" ? user : {});
+    setAdminName(role === "admin" ? user.username : "");
   };
 
-  // role is "customer" or "shop"
+  // role is "customer", "shop" or "admin"
   const startSession = (role, { token, user }) => {
     saveToken(token);
     showUser(role, user);
@@ -54,6 +55,7 @@ export const DataProvider = ({ children }) => {
     setCustomerData({});
     setIsShopLoggedIn(false);
     setShopData({});
+    setAdminName("");
     setOrderHistory([]);
     setPaymentHistory([]);
     setOrderData([]);
@@ -96,6 +98,7 @@ export const DataProvider = ({ children }) => {
         setCustomerData,
         shopData,
         setShopData,
+        adminName,
         isLoggedIn,
         setIsLoggedIn,
         cartProducts,

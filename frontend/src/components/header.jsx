@@ -13,6 +13,7 @@ const Header = () => {
   const {
     isLoggedIn,
     isShopLoggedIn,
+    adminName,
     categoryData,
     setCategoryData,
     endSession,
@@ -43,6 +44,10 @@ const Header = () => {
     const text = searchTerm.trim();
     if (text) navigate(`/searchbar?q=${encodeURIComponent(text)}`);
   };
+
+  let account = "/customerProfile";
+  if (isShopLoggedIn) account = "/shopProfile";
+  if (adminName) account = "/admin";
 
   const handleLogout = () => {
     endSession();
@@ -96,13 +101,9 @@ const Header = () => {
               <FiShoppingBag />
             </Link>
           )}
-          {isLoggedIn || isShopLoggedIn ? (
+          {isLoggedIn || isShopLoggedIn || adminName ? (
             <>
-              <Link
-                to={isShopLoggedIn ? "/shopProfile" : "/customerProfile"}
-                aria-label="My account"
-                title="My account"
-              >
+              <Link to={account} aria-label="My account" title="My account">
                 <FiUser />
               </Link>
               <button

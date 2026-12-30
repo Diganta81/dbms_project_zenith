@@ -34,6 +34,8 @@ export const apiPost = (path, body = {}) =>
         body: JSON.stringify(body),
       });
 
+export const apiDelete = (path) => request(path, { method: "DELETE" });
+
 // Turns an object, plus the file list of an antd Upload, into FormData.
 export const withImage = (values, fileList) => {
   const body = new FormData();
