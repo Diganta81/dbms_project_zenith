@@ -5,7 +5,8 @@ const router=require('express-promise-router')();
 const cors=require('cors');
 var bcrypt = require('bcryptjs');
 const { createToken,requireCustomer,requireShop,requireLogin } = require('./auth');
-const { UPLOAD_DIR,readImage,withImage } = require('./images');
+const { sendImage,readImage,withImage } = require('./images');
+const { loginLimit } = require('./login_limit');
 const { fail,sendDbError,priceNumber,applyDiscount,validPercent,isCount } = require('./helpers');
 
 
@@ -115,7 +116,7 @@ router.post('/customerinfo', requireCustomer,async(req,res)=>{
       }
 })
 
-router.post('/shoplogin', async (req, res) => {
+router.post('/shoplogin', loginLimit('license_no'), async (req, res) => {
   const { license_no,password } = req.body;
   try {
     const [{ hash_password }] = await db_query('SELECT get_hashed_password($1) as hash_password',[license_no]);
@@ -131,7 +132,7 @@ router.post('/shoplogin', async (req, res) => {
 });
 
 
-router.post('/customerlogin', async (req, res) => {
+router.post('/customerlogin', loginLimit('phone_number'), async (req, res) => {
   const { phone_number,password } = req.body;
   try {
     const [{ result: hash }] = await db_query('select log_in($1) as result',[phone_number]);
@@ -627,17 +628,25 @@ router.post('/show_payment_history', requireCustomer,async(req,res)=>{
 
 
 const app=express();
+// Behind the proxy of a web host, the address of the visitor is in a header.
+if(process.env.TRUST_PROXY) app.set('trust proxy',Number(process.env.TRUST_PROXY));
+// For the web host. Does not use the database, so that it can go to sleep.
+app.get('/health',(req,res)=>{ res.send('ok'); });
 app.use(express.json());
 app.use(cors());
 app.options('*',cors());
 app.use(morgan('dev'));
-app.use('/uploads',express.static(UPLOAD_DIR,{ index:false }));
+app.get('/uploads/:name',sendImage);
 app.use('/admin',require('./admin'));
 app.use(router);
 
 
 const PORT=process.env.PORT || 3000;
-app.listen(PORT,()=>{
-  console.log(`Server is listening on port ${PORT}`);
-});
+if(require.main===module){
+  app.listen(PORT,()=>{
+    console.log(`Server is listening on port ${PORT}`);
+  });
+}
+
+module.exports=app; // for the tests
 

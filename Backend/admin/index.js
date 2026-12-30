@@ -4,11 +4,12 @@ const bcrypt = require('bcryptjs');
 const db = require('../database');
 const { createToken, requireAdmin } = require('../auth');
 const { fail } = require('../helpers');
+const { loginLimit } = require('../login_limit');
 const { route } = require('./route');
 
 const router = express.Router();
 
-router.post('/login', route('log in', async (req) => {
+router.post('/login', loginLimit('username'), route('log in', async (req) => {
   const { username, password } = req.body;
   const admin = await db.oneOrNone('SELECT username, hash_password FROM admin WHERE username=$1', [String(username ?? '')]);
   if (!password || !admin || !(await bcrypt.compare(String(password), admin.hash_password))) {

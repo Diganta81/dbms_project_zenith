@@ -13,23 +13,25 @@ frontend is in `../frontend`.
 
 ## Database
 
-New, empty database: import `zenith_final.sql`. It already contains every fix.
+    npm run migrate
 
-    psql -U postgres -d Test -f zenith_final.sql
+An empty database gets everything from `zenith_final.sql`. An existing one only
+gets the files in `migrations/` that it does not have yet. Back it up first:
 
-Existing database: back it up, then run each file in `migrations/` once, in order.
+    pg_dump -U postgres -d Test -Fc -f backup.dump
 
-    pg_dump -U postgres -d Test -f backup.sql
+To change the database later, add a new numbered file to `migrations/` without
+`BEGIN` and `COMMIT`, and make the same change in `zenith_final.sql`.
+
+Older database: if it has no `orders` table yet, run the files `000` to `006`
+once, in order, before `npm run migrate`:
+
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/000_add_missing_tables.sql
-    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/001_fix_signup.sql
-    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/002_generate_ids.sql
-    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/003_fix_orders.sql
-    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/004_add_profile_images.sql
-    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/005_stock_photos.sql
-    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/006_admin_dashboard.sql
 
-To change the database later, add a new numbered file to `migrations/` and make
-the same change in `zenith_final.sql`.
+## Tests
+
+`npm test` creates temporary databases on the server from `.env` and deletes
+them again. It never uses the `Test` database.
 
 ## Login
 
@@ -62,5 +64,5 @@ used.
 
 ## Images
 
-Uploaded images are stored in `uploads/`, which is not in git. Back it up
-together with the database.
+Uploaded images are stored in the table `upload` and served at
+`/uploads/<name>`. The other images belong to the frontend.
