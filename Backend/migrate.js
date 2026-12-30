@@ -8,6 +8,11 @@
 // migration must not contain BEGIN or COMMIT.
 const fs = require('fs');
 const path = require('path');
+
+// Neon: changes to the tables need the direct address, not the pooled one.
+if (require.main === module && process.env.DATABASE_URL_UNPOOLED) {
+  process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
+}
 const db = require('./database');
 
 const FOLDER = path.join(__dirname, 'migrations');
@@ -40,8 +45,9 @@ async function migrate(t) {
       console.log('Empty database: loading zenith_final.sql');
       await t.multi(read(path.join(__dirname, 'zenith_final.sql')));
       await save(files);
-      if (process.env.LOCK_SAMPLE_LOGINS === 'true') {
-        // The accounts in zenith_final.sql are public, so nobody may log in with them.
+      // The accounts in zenith_final.sql are public, so nobody may log in with
+      // them on a hosted database.
+      if (process.env.DATABASE_URL || process.env.LOCK_SAMPLE_LOGINS === 'true') {
         await t.none('UPDATE shop SET hash_password = NULL');
         await t.none('UPDATE customer SET hash_password = NULL');
         console.log('The logins of the sample shops and customers are locked.');

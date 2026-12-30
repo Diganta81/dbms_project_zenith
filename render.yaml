@@ -20,8 +20,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: LOCK_SAMPLE_LOGINS # the accounts in zenith_final.sql are public
-        value: "true"
       - key: TRUST_PROXY
         value: "1"
 

@@ -13,12 +13,27 @@ address that Render shows.
 
 **1. Create the database**
 
-1. Sign up at https://neon.com and create a project. Choose Postgres 16 or
-   newer and the region closest to Singapore.
-2. Click **Connect** and copy the connection string. It starts with
-   `postgresql://`. It contains the password, so never put it in git.
+This is done: the Neon project is `zenith_db` (Singapore, Postgres 18) and it
+already has the tables and products. To get its address, open the project on
+https://console.neon.tech, click **Connect** and copy the connection string. It
+contains the password, so never put it in git.
 
-The tables and products are added automatically in step 2.
+To use Neon from your own computer (needs Node.js 20.19 or newer):
+
+```
+npm install -g neon
+npm install
+neon link --project-id flat-dew-03377089 --branch production
+neon env pull
+```
+
+This writes the address to `.env.local`, which is not in git. `neon.ts`
+describes the services of the project. Apply a change of it with `neon deploy`.
+
+| In `Backend/`                          | Uses                        |
+| -------------------------------------- | --------------------------- |
+| `npm start`, `npm run migrate`         | the database on your computer |
+| `npm run start:neon`, `npm run migrate:neon` | **the online database** |
 
 **2. Create the API and the website**
 
@@ -39,9 +54,7 @@ On your own computer, in PowerShell:
 
 ```
 cd Backend
-$env:DATABASE_URL = "<connection string from Neon>"
-npm run create-admin -- admin
-Remove-Item Env:DATABASE_URL
+npm run create-admin:neon -- admin
 ```
 
 Use a password that you use nowhere else.
@@ -78,8 +91,8 @@ rule for `main` and require the checks `Backend tests` and
 
 ## Good to know
 
-- The accounts in `zenith_final.sql` are public, so `LOCK_SAMPLE_LOGINS` makes
-  it impossible to log in with them online. New accounts work normally.
+- The accounts in `zenith_final.sql` are public, so it is
+  impossible to log in with them online. New accounts work normally.
 - Payments use the balance inside Zenith. No real money is involved.
 - Make a backup now and then:
   `pg_dump "<connection string>" -Fc -f zenith.dump`

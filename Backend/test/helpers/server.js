@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 
 process.env.DATABASE_URL = ''; // never a hosted database
+process.env.DATABASE_URL_UNPOOLED = '';
 process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
 const config = require('../../config');
 const pg = require('pg');
