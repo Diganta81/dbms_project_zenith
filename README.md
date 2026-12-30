@@ -1,5 +1,7 @@
 # Zenith
 
+[![CI](https://github.com/Diganta81/dbms_project_zenith/actions/workflows/ci.yml/badge.svg)](https://github.com/Diganta81/dbms_project_zenith/actions/workflows/ci.yml)
+
 Zenith is an online shop where many shops sell clothing, accessories, beauty
 and home products. Customers browse, order and review products. Shops manage
 their own products, discounts and orders. It was made as a database project, so
@@ -48,6 +50,8 @@ Backend/              API
   images.js           image uploads
   zenith_final.sql    the whole database, for a new installation
   migrations/         changes for a database that already exists
+  migrate.js          creates or updates the database
+  test/               tests, each with its own temporary database
 frontend/             website
   src/components/     pages of the shop and their parts
   src/admin/          pages of the admin dashboard
@@ -57,7 +61,7 @@ frontend/             website
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 18 or newer and
+You need [Node.js](https://nodejs.org) 20 or newer and
 [PostgreSQL](https://www.postgresql.org/download/) 16.
 
 **1. Create the database**
@@ -65,21 +69,18 @@ You need [Node.js](https://nodejs.org) 18 or newer and
 ```
 cd Backend
 createdb -U postgres Test
-psql -U postgres -d Test -f zenith_final.sql
-```
-
-If you already have an older Zenith database, follow the migration steps in
-[Backend/README.md](Backend/README.md) instead.
-
-**2. Start the API**
-
-```
 npm install
 cp .env.example .env
 ```
 
 Open `.env` and fill in `DB_PASSWORD` and `JWT_SECRET`. The file shows the
-command that creates a secret. Then:
+command that creates a secret. Then create the tables and products:
+
+```
+npm run migrate
+```
+
+**2. Start the API**
 
 ```
 npm start
@@ -108,11 +109,17 @@ npm run create-admin -- <username>
 
 It asks for a password. Then log in at http://localhost:5173/admin.
 
+## Put it online
+
+Follow [DEPLOY.md](DEPLOY.md).
+
 ## Working on the project
 
 - Never commit `Backend/.env`. It holds the database password.
 - For a database change, add a numbered file to `Backend/migrations/` and make
-  the same change in `Backend/zenith_final.sql`.
+  the same change in `Backend/zenith_final.sql`. Then run `npm run migrate`.
+- Run `npm test` in `Backend/` and `npm run lint` in `frontend/` before you push.
+  GitHub Actions checks both again.
 - Use the colours and classes in `frontend/src/styles/theme.css`, so all pages
   keep the same look.
 
