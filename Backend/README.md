@@ -24,6 +24,7 @@ Existing database: back it up, then run each file in `migrations/` once, in orde
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/002_generate_ids.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/003_fix_orders.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/004_add_profile_images.sql
+    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/005_stock_photos.sql
 
 To change the database later, add a new numbered file to `migrations/` and make
 the same change in `zenith_final.sql`.
