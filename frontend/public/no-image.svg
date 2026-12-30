@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#eceae8"/>
+  <path d="M120 250l50-60 40 45 25-28 45 43zM250 165a18 18 0 1 1-36 0 18 18 0 0 1 36 0z" fill="#b5b0ab"/>
+  <text x="200" y="300" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#6b6661">No image</text>
+</svg>

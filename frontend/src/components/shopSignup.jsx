@@ -3,7 +3,7 @@ import { Button, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import divisions from "./division"; // Assuming you have divisions data in a separate file
-import { apiPost } from "../config/api.js";
+import { apiPost, withImage } from "../config/api.js";
 
 const { Option } = Select;
 
@@ -16,19 +16,25 @@ const ShopSignupForm = () => {
 
   const onFinish = async (values) => {
     try {
-      const response = await apiPost("/shopSignUp", {
-        name: values.shopName,
-        license_no: values.shopLicense,
-        phone_number: values.phoneNumber,
-        password: values.password,
-        address: [
-          `House ${values.HouseNo}`,
-          `Road ${values.roadNo}`,
-          values.upzilla,
-          values.district,
-          values.division,
-        ].join(", "),
-      });
+      const response = await apiPost(
+        "/shopSignUp",
+        withImage(
+          {
+            name: values.shopName,
+            license_no: values.shopLicense,
+            phone_number: values.phoneNumber,
+            password: values.password,
+            address: [
+              `House ${values.HouseNo}`,
+              `Road ${values.roadNo}`,
+              values.upzilla,
+              values.district,
+              values.division,
+            ].join(", "),
+          },
+          fileList,
+        ),
+      );
       // message.success("Signup successful!");
       if (response.status == 200) {
         navigate("/login");
@@ -186,7 +192,11 @@ const ShopSignupForm = () => {
         valuePropName="fileList"
         getValueFromEvent={normFile}
       >
-        <Upload {...uploadProps}>
+        <Upload
+          {...uploadProps}
+          accept=".jpg,.jpeg,.png,.gif,.webp"
+          maxCount={1}
+        >
           <Button icon={<PlusOutlined />}>Click to Upload</Button>
         </Upload>
       </Form.Item>

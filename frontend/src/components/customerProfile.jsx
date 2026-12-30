@@ -77,6 +77,8 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/customer_profile.css";
 import { useData } from "./Datacontext.jsx";
+import { imageUrl } from "../config/config.js";
+import { UserOutlined } from "@ant-design/icons";
 
 const ProfilePage = () => {
   const Navigate = useNavigate();
@@ -98,7 +100,11 @@ const ProfilePage = () => {
       <div style={{ display: "flex", flexDirection: "column" }}>
         {/* Profile Section (Optional Card) */}
         <Card title="Profile">
-          <Avatar size={128} src="car.jpg" />
+          <Avatar
+            size={128}
+            src={customerData[0].image && imageUrl(customerData[0].image)}
+            icon={<UserOutlined />}
+          />
           <List
             itemLayout="horizontal"
             dataSource={customerInfo}

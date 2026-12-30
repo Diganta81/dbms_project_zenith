@@ -33,7 +33,7 @@ import { Button, Card, Checkbox, Col, Row, Typography, message } from "antd";
 import moment from "moment";
 import React, { useState } from "react";
 import { useData } from "./Datacontext.jsx";
-import { imageUrl } from "../config/config.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import { apiPost } from "../config/api.js";
 const { Meta } = Card;
 const { Title, Text } = Typography;
@@ -82,7 +82,11 @@ const OrderShowingComponent = () => {
           <Col key={index} xs={24} sm={12} md={8} lg={6}>
             <Card
               cover={
-                <img alt={order.product_name} src={imageUrl(order.image)} />
+                <img
+                  alt={order.product_name}
+                  src={imageUrl(order.image)}
+                  onError={showNoImage}
+                />
               }
               actions={[
                 <Checkbox

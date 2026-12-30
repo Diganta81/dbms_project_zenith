@@ -364,7 +364,7 @@ import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/addProduct.css";
 import { useData } from "./Datacontext.jsx";
-import { apiPost } from "../config/api.js";
+import { apiPost, withImage } from "../config/api.js";
 
 const CreateProductPage = () => {
   const { shopData, setShopData } = useData();
@@ -397,7 +397,10 @@ const CreateProductPage = () => {
     };
 
     try {
-      const response = await apiPost("/shop/add_product", send_data);
+      const response = await apiPost(
+        "/shop/add_product",
+        withImage(send_data, fileList),
+      );
       if (response.status == 200) {
         message.success("Product added");
         navigate("/shopProfile");
@@ -408,16 +411,6 @@ const CreateProductPage = () => {
       console.error("Error during create:", error);
       message.error("Product not added");
     }
-  };
-
-  const resetForm = () => {
-    setProductName("");
-    setBrandName("");
-    setPrice("");
-    setAvailability("");
-    setCategory("");
-    setSubcategory("");
-    setDiscount("");
   };
 
   const handleCategoryChange = (event) => {
@@ -541,6 +534,8 @@ const CreateProductPage = () => {
                 Image:
               </label>
               <Upload
+                accept=".jpg,.jpeg,.png,.gif,.webp"
+                maxCount={1}
                 fileList={fileList}
                 beforeUpload={() => false}
                 onChange={handleImageUpload}

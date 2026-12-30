@@ -12,7 +12,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
-import { imageUrl } from "../config/config.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import divisions from "./division";
 import { apiPost } from "../config/api.js";
 
@@ -166,7 +166,17 @@ const CheckoutCollapse = () => {
           renderItem={(product) => (
             <List.Item>
               <List.Item.Meta
-                avatar={<Avatar src={imageUrl(product.image)} />}
+                avatar={
+                  <Avatar
+                    src={
+                      <img
+                        src={imageUrl(product.image)}
+                        onError={showNoImage}
+                        alt=""
+                      />
+                    }
+                  />
+                }
                 title={product.product_name}
                 description={`Quantity: ${product.quantity}, Price: ${product.price}, Discounted Price: ${product.discounted_price}, Discount: ${product.discount}`}
               />

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/productCard.css";
 import { useData } from "./Datacontext";
-import { imageUrl } from "../config/config.js";
+import { NO_IMAGE, imageUrl } from "../config/config.js";
 import { apiPost } from "../config/api.js";
 const ProductCard = ({ product }) => {
   const { isLoggedIn, setClickedProduct } = useData();
@@ -64,7 +64,7 @@ const ProductCard = ({ product }) => {
         onMouseLeave={handleHoverLeave}
       >
         {/* <img src={image} alt="" /> */}
-        <Image width={280} src={imageUrl(image)} />
+        <Image width={280} src={imageUrl(image)} fallback={NO_IMAGE} />
         {isHovered && (
           <div className="add-to-cart" onClick={handleAddToCart}>
             Add to Cart

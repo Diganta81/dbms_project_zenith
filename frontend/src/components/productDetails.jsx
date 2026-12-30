@@ -7,7 +7,7 @@ import "../styles/product_details.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
-import { imageUrl } from "../config/config.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import { Navigate, useLocation } from "react-router-dom";
 import { apiPost } from "../config/api.js";
 const ProductDetailsPage = () => {
@@ -146,7 +146,7 @@ const ProductDetailsPage = () => {
           <h2>{brand_name}</h2>
         </div>
         <div className="top-middle-product">
-          <img src={imageUrl(image)} alt="" />
+          <img src={imageUrl(image)} onError={showNoImage} alt="" />
         </div>
         <div className="top-right-product">
           <div className="top-right-product-inner">

@@ -8,7 +8,7 @@ import "../styles/cart.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
-import { imageUrl } from "../config/config.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import { apiPost } from "../config/api.js";
 const Cart = () => {
   const Navigate = useNavigate();
@@ -101,7 +101,11 @@ const Cart = () => {
               >
                 <div className="cart-product-left">
                   <div className="cart-product-image">
-                    <img src={imageUrl(product.image)} alt="" />
+                    <img
+                      src={imageUrl(product.image)}
+                      onError={showNoImage}
+                      alt=""
+                    />
                   </div>
                 </div>
                 <div className="cart-product-middle">

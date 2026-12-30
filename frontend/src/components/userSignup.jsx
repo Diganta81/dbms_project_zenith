@@ -2,7 +2,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import { Button, DatePicker, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiPost } from "../config/api.js";
+import { apiPost, withImage } from "../config/api.js";
 
 const { Option } = Select;
 
@@ -125,7 +125,6 @@ const SignupForm = () => {
   const navigate = useNavigate();
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState([]);
-  const [uploadedFiles, setUploadedFiles] = useState([]);
   const [selectedDivision, setSelectedDivision] = useState(null);
 
   const onFinish = async (values) => {
@@ -133,13 +132,19 @@ const SignupForm = () => {
     // Save form data and uploaded files
     // You can perform API call or any other logic to save the data
     try {
-      const response = await apiPost("/customerSignUp", {
-        name: `${values.firstName} ${values.lastName}`,
-        phone_number: values.phoneNumber,
-        e_mail: values.email,
-        birthday: values.dob.format("YYYY-MM-DD"),
-        password: values.password,
-      });
+      const response = await apiPost(
+        "/customerSignUp",
+        withImage(
+          {
+            name: `${values.firstName} ${values.lastName}`,
+            phone_number: values.phoneNumber,
+            e_mail: values.email,
+            birthday: values.dob.format("YYYY-MM-DD"),
+            password: values.password,
+          },
+          fileList,
+        ),
+      );
       // message.success("Signup successful!");
       if (response.status == 200) {
         navigate("/login");
@@ -173,11 +178,7 @@ const SignupForm = () => {
   const uploadProps = {
     onChange: onUploadChange,
     fileList,
-    multiple: true, // Allow multiple file upload
-    beforeUpload: (file) => {
-      setUploadedFiles([...uploadedFiles, file]);
-      return false; // Prevent upload immediately
-    },
+    beforeUpload: () => false, // Sent together with the form
   };
 
   return (
@@ -273,7 +274,11 @@ const SignupForm = () => {
         valuePropName="fileList"
         getValueFromEvent={normFile}
       >
-        <Upload {...uploadProps}>
+        <Upload
+          {...uploadProps}
+          accept=".jpg,.jpeg,.png,.gif,.webp"
+          maxCount={1}
+        >
           <Button icon={<PlusOutlined />}>Click to Upload</Button>
         </Upload>
       </Form.Item>

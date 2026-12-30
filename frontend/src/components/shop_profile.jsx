@@ -7,7 +7,7 @@ import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import Order from "./order.jsx";
-import { imageUrl } from "../config/config.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import { message } from "antd";
 import { apiGet, apiPost } from "../config/api.js";
 const ShopProfile = () => {
@@ -139,6 +139,13 @@ const ShopProfile = () => {
         {/* Shop information section */}
         <div className="p-8">
           <div className="mb-8">
+            {shopData.image && (
+              <img
+                src={imageUrl(shopData.image)}
+                alt={name}
+                className="w-24 h-24 rounded-full object-cover mb-4"
+              />
+            )}
             <h1 className="text-3xl font-bold shop-name">{name}</h1>
             <p className="text-gray-600 mb-2">{address || "Shop Location"}</p>
             {/* Other shop information goes here */}
@@ -195,6 +202,7 @@ const ShopProfile = () => {
                         <div className="shop-product-image">
                           <img
                             src={imageUrl(product.image)}
+                            onError={showNoImage}
                             alt=""
                             onClick={handleProductShow.bind(this, product)}
                           />

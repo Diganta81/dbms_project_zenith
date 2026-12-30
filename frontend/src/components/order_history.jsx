@@ -2,7 +2,7 @@ import { ClockCircleOutlined, ShoppingCartOutlined } from "@ant-design/icons";
 import { Avatar, Card, List, Space, message } from "antd";
 import React, { useEffect } from "react";
 import { useData } from "./Datacontext.jsx";
-import { imageUrl } from "../config/config.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import { apiPost } from "../config/api.js";
 
 const OrderDetails = () => {
@@ -37,7 +37,17 @@ const OrderDetails = () => {
             style={{ width: "100%" }}
           >
             <List.Item.Meta
-              avatar={<Avatar src={imageUrl(order.image)} />}
+              avatar={
+                <Avatar
+                  src={
+                    <img
+                      src={imageUrl(order.image)}
+                      onError={showNoImage}
+                      alt=""
+                    />
+                  }
+                />
+              }
               description={`Brand: ${order.brand_name}`}
             />
             <Space direction="vertical">

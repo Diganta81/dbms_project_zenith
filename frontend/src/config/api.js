@@ -33,3 +33,14 @@ export const apiPost = (path, body = {}) =>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+
+// Turns an object, plus the file list of an antd Upload, into FormData.
+export const withImage = (values, fileList) => {
+  const body = new FormData();
+  Object.entries(values).forEach(([key, value]) =>
+    body.append(key, value ?? ""),
+  );
+  const file = fileList[0]?.originFileObj;
+  if (file) body.append("image", file);
+  return body;
+};
