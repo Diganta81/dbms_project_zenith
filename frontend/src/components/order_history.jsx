@@ -1,19 +1,19 @@
-import { ClockCircleOutlined, ShoppingCartOutlined } from "@ant-design/icons";
-import { Avatar, Card, List, Space, message } from "antd";
-import React, { useEffect } from "react";
-import { useData } from "./Datacontext.jsx";
-import { imageUrl, showNoImage } from "../config/config.js";
+import { message } from "antd";
+import { useEffect, useState } from "react";
 import { apiPost } from "../config/api.js";
+import { imageUrl, showNoImage } from "../config/config.js";
+import { formatDate, formatPrice } from "../config/format.js";
+import EmptyState from "./EmptyState.jsx";
 
-const OrderDetails = () => {
-  const { orderHistory, setOrderHistory } = useData();
+const OrderHistory = () => {
+  const [orders, setOrders] = useState();
 
   useEffect(() => {
     const load = async () => {
       try {
         const response = await apiPost("/show_order_history");
         if (response.status === 200) {
-          setOrderHistory(await response.json());
+          setOrders(await response.json());
         } else {
           message.error(await response.text());
         }
@@ -24,48 +24,43 @@ const OrderDetails = () => {
     };
     load();
   }, []);
-  const orders = orderHistory;
+
+  if (!orders) return null;
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        title="No confirmed orders yet"
+        text="An order appears here once the shop has confirmed it."
+        link="/deals"
+        linkText="See the deals"
+      />
+    );
+  }
   return (
-    <List
-      itemLayout="vertical"
-      dataSource={orders}
-      renderItem={(order) => (
-        <List.Item>
-          <Card
-            title={order.product_name}
-            extra={`Quantity: ${order.quantity}`}
-            style={{ width: "100%" }}
+    <section className="card">
+      <h2>Orders</h2>
+      <div>
+        {orders.map((order) => (
+          <div
+            className="item-row"
+            key={`${order.product_id}-${order.license}-${order.time}`}
           >
-            <List.Item.Meta
-              avatar={
-                <Avatar
-                  src={
-                    <img
-                      src={imageUrl(order.image)}
-                      onError={showNoImage}
-                      alt=""
-                    />
-                  }
-                />
-              }
-              description={`Brand: ${order.brand_name}`}
-            />
-            <Space direction="vertical">
-              <div>Price: {order.price}</div>
-              <div>License: {order.license}</div>
-              <div>
-                <ClockCircleOutlined /> Time:{" "}
-                {new Date(order.time).toLocaleString()}
-              </div>
-            </Space>
-            <div style={{ marginTop: "16px" }}>
-              <ShoppingCartOutlined /> Product ID: {order.product_id}
+            <img src={imageUrl(order.image)} onError={showNoImage} alt="" />
+            <div>
+              <p className="muted">{order.brand_name}</p>
+              <h3>{order.product_name}</h3>
+              <p className="muted">
+                Quantity {order.quantity}, ordered {formatDate(order.time)}
+              </p>
             </div>
-          </Card>
-        </List.Item>
-      )}
-    />
+            <span className="item-row-end muted">
+              List price {formatPrice(order.price)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 };
 
-export default OrderDetails;
+export default OrderHistory;

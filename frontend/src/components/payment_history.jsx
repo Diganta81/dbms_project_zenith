@@ -1,17 +1,29 @@
 import { Table, message } from "antd";
-import React, { useEffect } from "react";
-import { useData } from "./Datacontext.jsx";
+import { useEffect, useState } from "react";
 import { apiPost } from "../config/api.js";
+import { formatDate, formatPrice } from "../config/format.js";
+import EmptyState from "./EmptyState.jsx";
 
-const PaymentPage = () => {
-  const { paymentHistory, setPaymentHistory } = useData();
+const columns = [
+  { title: "Date", dataIndex: "time", render: formatDate },
+  { title: "Amount", dataIndex: "amount", render: formatPrice },
+  { title: "Address", dataIndex: "billing_address" },
+  {
+    title: "Status",
+    dataIndex: "transaction_status",
+    render: (status) => <span className="capitalize">{status}</span>,
+  },
+];
+
+const PaymentHistory = () => {
+  const [payments, setPayments] = useState();
 
   useEffect(() => {
     const load = async () => {
       try {
         const response = await apiPost("/show_payment_history");
         if (response.status === 200) {
-          setPaymentHistory(await response.json());
+          setPayments(await response.json());
         } else {
           message.error(await response.text());
         }
@@ -22,49 +34,31 @@ const PaymentPage = () => {
     };
     load();
   }, []);
-  const columns = [
-    {
-      title: "Payment ID",
-      dataIndex: "payment_id",
-      key: "payment_id",
-    },
-    {
-      title: "Date",
-      dataIndex: "time",
-      key: "time",
-      render: (time) => new Date(time).toLocaleString(),
-    },
-    {
-      title: "Amount",
-      dataIndex: "amount",
-      key: "amount",
-    },
-    {
-      title: "Billing Address",
-      dataIndex: "billing_address",
-      key: "billing_address",
-    },
-    {
-      title: "Transaction Status",
-      dataIndex: "transaction_status",
-      key: "transaction_status",
-    },
-    {
-      title: "Customer Phone",
-      dataIndex: "c_phone",
-      key: "c_phone",
-    },
-  ];
 
-  return (
-    <div>
-      <Table
-        columns={columns}
-        dataSource={paymentHistory}
-        rowKey="payment_id"
+  if (!payments) return null;
+  if (payments.length === 0) {
+    return (
+      <EmptyState
+        title="No payments yet"
+        text="Your payments appear here after you place an order."
+        link="/deals"
+        linkText="See the deals"
       />
-    </div>
+    );
+  }
+  return (
+    <section className="card">
+      <h2>Payments</h2>
+      <div className="table-scroll">
+        <Table
+          columns={columns}
+          dataSource={payments}
+          rowKey="payment_id"
+          pagination={payments.length > 10 && { pageSize: 10 }}
+        />
+      </div>
+    </section>
   );
 };
 
-export default PaymentPage;
+export default PaymentHistory;
