@@ -4,6 +4,7 @@ const express=require('express');
 const router=require('express-promise-router')();
 const cors=require('cors');
 var bcrypt = require('bcryptjs');
+const { createToken,requireCustomer,requireShop,requireLogin } = require('./auth');
 
 
 
@@ -58,6 +59,21 @@ async function getCategories() {
   return [...groups].map(([key,value])=>({key,value}));
 }
 
+// Who the token belongs to, so the browser can restore the login after a refresh.
+router.get('/me', requireLogin, async (req, res) => {
+  const { role,id } = req.user;
+  const query=role==='customer'
+    ? `select ${CUSTOMER_COLUMNS} from customer where phone_number=$1`
+    : `select ${SHOP_COLUMNS} from shop where license_no=$1`;
+  try {
+    const user=await db.oneOrNone(query,[id]);
+    if(!user) return res.status(401).send('Please log in again.');
+    res.status(200).send({ role, user });
+  } catch (error) {
+    sendDbError(res,error,'Error loading the account from the database.');
+  }
+});
+
 router.get('/products',async(req,res)=>{
   const query="SELECT * FROM product";
   const params=[];
@@ -91,7 +107,7 @@ router.post('/shopSignUp', async (req, res) => {
     await db_query("CALL shop_signup($1,$2,$3,$4,$5)",[name,phone_number,license_no,hash,address || null]);
     const shop=await db_query(`select ${SHOP_COLUMNS} from shop where license_no=$1`,[license_no]);
     await db_query("insert into admin_log values($1,$2)",[name,"procedure:shop_signup"]);
-    res.status(200).send(shop);
+    res.status(200).send({ token: createToken('shop',license_no), user: shop[0] });
   }
   catch(error){
     sendDbError(res,error,'Error adding row to the database.');
@@ -99,8 +115,8 @@ router.post('/shopSignUp', async (req, res) => {
 });
 
 
-router.post('/customerinfo',async(req,res)=>{
-      const {phone_number}=req.body;
+router.post('/customerinfo', requireCustomer,async(req,res)=>{
+      const phone_number=req.user.id;
       const query="insert into customer (name) values($1)";
       const values=[phone_number];
       try{
@@ -122,7 +138,7 @@ router.post('/shoplogin', async (req, res) => {
     }
     const shop=await db_query(`select ${SHOP_COLUMNS} from shop where license_no=$1`,[license_no]);
     await db_query("insert into admin_log values($1,$2)",[shop[0].name,"procedure:shop_login"]);
-    res.status(200).send(shop);
+    res.status(200).send({ token: createToken('shop',license_no), user: shop[0] });
   } catch (error) {
     sendDbError(res,error,'Error logging in to the database.');
   }
@@ -138,7 +154,7 @@ router.post('/customerlogin', async (req, res) => {
     }
     const user=await db_query(`select ${CUSTOMER_COLUMNS} from customer where phone_number=$1`,[phone_number]);
     await db_query("insert into admin_log values($1,$2)",[user[0].name,"function:customer_login"]);
-    res.status(200).send(user);
+    res.status(200).send({ token: createToken('customer',phone_number), user: user[0] });
   } catch (error) {
     sendDbError(res,error,'Error logging in to the database.');
   }
@@ -146,8 +162,9 @@ router.post('/customerlogin', async (req, res) => {
 
 
 
-router.post('/shop/product_update', async (req, res) => {
-  const { product_id,license_no,availability,discount } = req.body;
+router.post('/shop/product_update', requireShop, async (req, res) => {
+  const { product_id,availability,discount } = req.body;
+  const license_no=req.user.id;
   const isEmpty=(value)=>value===undefined || value===null || value==='';
   if(isEmpty(availability) && isEmpty(discount)){
     return res.status(400).send('Nothing to be updated');
@@ -190,12 +207,13 @@ router.get('/shop/add_product_page',async (req,res)=>{
   }
 });
 
-router.post('/shop/add_product', async (req, res) => {
-  const { product_name,brand_name,price,availability,discount,license_no,sub_id } = req.body;
+router.post('/shop/add_product', requireShop, async (req, res) => {
+  const { product_name,brand_name,price,availability,discount,sub_id } = req.body;
+  const license_no=req.user.id;
   const amount=priceNumber(price);
   const percent=discount || 0;
-  if(!product_name || !license_no || !sub_id || !(amount>0) || !validPercent(percent)){
-    return res.status(400).send('Product name, shop, subcategory, price and a discount from 0 to 99 are required.');
+  if(!product_name || !sub_id || !(amount>0) || !validPercent(percent)){
+    return res.status(400).send('Product name, subcategory, price and a discount from 0 to 99 are required.');
   }
   const d=applyDiscount(amount,Number(percent));
   try{
@@ -216,8 +234,8 @@ router.post('/shop/add_product', async (req, res) => {
 });
 
 
-router.post('/shop_show_products',async(req,res)=>{
-  const {license_No}=req.body;
+router.post('/shop_show_products', requireShop,async(req,res)=>{
+  const license_No=req.user.id;
   const query="select d.discount,d.availability,p.product_name,p.brand_name,p.price,p.id,p.image from (select * from shop  where license_no=$1) s join discount d on s.license_no=d.shop_license join product p on d.product_id=p.id";
   const values = [license_No];
   try{
@@ -231,9 +249,9 @@ router.post('/shop_show_products',async(req,res)=>{
 })
 
 
-router.post('/shop/signout', async (req, res) => {
+router.post('/shop/signout', requireShop, async (req, res) => {
   //const temp=(req.body);
-  const { license_no } = req.body;
+  const license_no=req.user.id;
 
   // Update the row in the database
   const deleteQuery = 'DELETE FROM SHOP WHERE license_no = $1';
@@ -250,8 +268,9 @@ router.post('/shop/signout', async (req, res) => {
 });
 
 
-router.post('/shop_delete_product', async (req, res) => {
-    const { product_id,shop_license } = req.body;
+router.post('/shop_delete_product', requireShop, async (req, res) => {
+    const { product_id } = req.body;
+    const shop_license=req.user.id;
     try{
       await db.tx(async (t)=>{
         // Take it out of open carts too, it can no longer be bought.
@@ -320,8 +339,9 @@ router.post('/searchbar',async(req,res)=>{
 });
 
 
-router.post('/order',async(req,res)=>{
-  const {customer_phone,products}=req.body;
+router.post('/order', requireCustomer,async(req,res)=>{
+  const {products}=req.body;
+  const customer_phone=req.user.id;
   
   //const query="Insert into cart_customer (customer_phone) values($1)";
   try {
@@ -355,8 +375,9 @@ router.post('/order',async(req,res)=>{
 });
 
 
-router.post('/make_review',async(req,res)=>{
-  const {customer_phone,shop_license,product_id,opinion,rating}=req.body;
+router.post('/make_review', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
+  const {shop_license,product_id,opinion,rating}=req.body;
   if(!(rating>=1 && rating<=5)){
     return res.status(400).send('Rating must be from 1 to 5.');
   }
@@ -382,8 +403,8 @@ router.post('/show_reviews',async(req,res)=>{
   }
 });
 
-router.post('/show_orders',async(req,res)=>{
-  const {shop_license}=req.body;
+router.post('/show_orders', requireShop,async(req,res)=>{
+  const shop_license=req.user.id;
   const values=[shop_license];
   //const query='SELECT ccu.id cid,c.phone_number number,c.name,p.product_name product,p.id,p.brand_name,p.price,cpr.quantity FROM cart_customer ccu JOIN cart_product cpr on ccu.id=cpr.id join customer c on ccu.customer_phone=c.phone_number join product p on p.id=cpr.product_id WHERE cpr.license=$1';
   const qu='select o.id,o.product_id,o.quantity,o.license,o.time,p.product_name,p.brand_name,p.price,p.image from order_table o join product p on o.product_id=p.id where license=$1';
@@ -402,8 +423,9 @@ async function getCartId(customer_phone) {
   return cart.id;
 }
 
-router.post('/add_to_cart',async(req,res)=>{
-  const {customer_phone,products}=req.body;
+router.post('/add_to_cart', requireCustomer,async(req,res)=>{
+  const {products}=req.body;
+  const customer_phone=req.user.id;
   if(!Array.isArray(products) || products.length===0 || !products.every((p)=>Number.isInteger(p.quantity) && p.quantity>0)){
     return res.status(400).send('Products with a quantity of at least 1 are required.');
   }
@@ -423,8 +445,9 @@ router.post('/add_to_cart',async(req,res)=>{
   }
 });
 
-router.post('/update_cart',async(req,res)=>{
-  const {customer_phone,product_id,license,quantity}=req.body;
+router.post('/update_cart', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
+  const {product_id,license,quantity}=req.body;
   if(!Number.isInteger(quantity) || quantity<1){
     return res.status(400).send('Quantity must be at least 1.');
   }
@@ -437,8 +460,9 @@ router.post('/update_cart',async(req,res)=>{
   }
 });
 
-router.post('/remove_from_cart',async(req,res)=>{
-  const {customer_phone,product_id,license}=req.body;
+router.post('/remove_from_cart', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
+  const {product_id,license}=req.body;
   try{
     const id=await getCartId(customer_phone);
     await db.none('delete from cart_product where id=$1 and product_id=$2 and license=$3',[id,product_id,license]);
@@ -448,8 +472,8 @@ router.post('/remove_from_cart',async(req,res)=>{
   }
 });
 
-router.post('/show_cart',async(req,res)=>{
-  const {customer_phone}=req.body;
+router.post('/show_cart', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
   const query=`select p.*,d.*,cp.* from cart_product cp join product p on cp.product_id=p.id
     join discount d on cp.product_id=d.product_id and cp.license=d.shop_license
     where cp.id=$1 order by cp.time,cp.product_id`;
@@ -462,8 +486,9 @@ router.post('/show_cart',async(req,res)=>{
 });
 
 
-router.post('/confirm_order',async(req,res)=>{
-  const {customer_phone,billing_address}=req.body;
+router.post('/confirm_order', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
+  const {billing_address}=req.body;
   try{
     const balance=await db.tx(async (t)=>{
       // Lock the cart so it cannot change or be ordered twice while we pay.
@@ -483,8 +508,8 @@ router.post('/confirm_order',async(req,res)=>{
   }
 });
 
-router.post('/checkout',async(req,res)=>{
-  const {customer_phone}=req.body;
+router.post('/checkout', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
   try{
     const { sum }=await db.one('select cust_price_sum($1) as sum',[customer_phone]);
     res.status(200).send({ total: Number(sum) });
@@ -495,8 +520,9 @@ router.post('/checkout',async(req,res)=>{
 });
 
 
-router.post('/shop_confirmation',async(req,res)=>{
-  const {shop_license,products}=req.body;
+router.post('/shop_confirmation', requireShop,async(req,res)=>{
+  const shop_license=req.user.id;
+  const {products}=req.body;
   if(!Array.isArray(products) || products.length===0){
     return res.status(400).send('No orders selected.');
   }
@@ -516,8 +542,8 @@ router.post('/shop_confirmation',async(req,res)=>{
   }
 });
 
-router.post('/show_order_history',async(req,res)=>{
-  const {customer_phone}=req.body;
+router.post('/show_order_history', requireCustomer,async(req,res)=>{
+  const customer_phone=req.user.id;
   const query='select * from history h join product p on h.product_id=p.id where h.id=(select id from cart_customer where customer_phone=$1)';
   const val=[customer_phone];
   try{
@@ -529,8 +555,8 @@ router.post('/show_order_history',async(req,res)=>{
   }
 });
 
-router.post('/show_payment_history',async(req,res)=>{ 
-  const {customer_phone}=req.body;
+router.post('/show_payment_history', requireCustomer,async(req,res)=>{ 
+  const customer_phone=req.user.id;
   const query='select * from payment where c_phone=$1 order by time desc';
   const val=[customer_phone];
   try{
