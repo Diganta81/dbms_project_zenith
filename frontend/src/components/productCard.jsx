@@ -15,7 +15,7 @@ const ProductCard = ({ product }) => {
 
   const handleCardClick = () => {
     setClickedProduct(product);
-    navigate("/productDetails");
+    navigate("/productDetails", { state: { product } });
   };
 
   const handleAddToCart = async () => {

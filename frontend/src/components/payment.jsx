@@ -23,13 +23,17 @@ const { Title } = Typography;
 
 const CheckoutCollapse = () => {
   const Navigate = useNavigate();
-  const { customerData, setCustomerData, totalAmount } = useData();
+  const { customerData, setCustomerData, totalAmount, setTotalAmount } =
+    useData();
   const [products, setProducts] = useState([]);
   const getProducts = async () => {
     try {
       const response = await apiPost("/show_cart");
-      const data = await response.json();
-      setProducts(data);
+      if (response.status === 200) setProducts(await response.json());
+      const checkout = await apiPost("/checkout");
+      if (checkout.status === 200) {
+        setTotalAmount((await checkout.json()).total);
+      }
     } catch (error) {
       console.error("Error loading products", error);
     }

@@ -1,9 +1,27 @@
-import { Table } from "antd";
-import React from "react";
+import { Table, message } from "antd";
+import React, { useEffect } from "react";
 import { useData } from "./Datacontext.jsx";
+import { apiPost } from "../config/api.js";
 
 const PaymentPage = () => {
-  const { paymentHistory } = useData();
+  const { paymentHistory, setPaymentHistory } = useData();
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const response = await apiPost("/show_payment_history");
+        if (response.status === 200) {
+          setPaymentHistory(await response.json());
+        } else {
+          message.error(await response.text());
+        }
+      } catch (error) {
+        console.error("Error loading history:", error);
+        message.error("Could not load the history");
+      }
+    };
+    load();
+  }, []);
   const columns = [
     {
       title: "Payment ID",
@@ -40,7 +58,11 @@ const PaymentPage = () => {
 
   return (
     <div>
-      <Table columns={columns} dataSource={paymentHistory} rowKey="payment_id" />
+      <Table
+        columns={columns}
+        dataSource={paymentHistory}
+        rowKey="payment_id"
+      />
     </div>
   );
 };

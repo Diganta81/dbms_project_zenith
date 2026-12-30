@@ -8,7 +8,7 @@ import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import { imageUrl } from "../config/config.js";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { apiPost } from "../config/api.js";
 const ProductDetailsPage = () => {
   const {
@@ -19,7 +19,8 @@ const ProductDetailsPage = () => {
     cartProducts,
     setCartProducts,
   } = useData();
-  const product = clickedProduct;
+  const { state } = useLocation();
+  const product = state?.product || clickedProduct;
   const {
     product_name,
     brand_name,

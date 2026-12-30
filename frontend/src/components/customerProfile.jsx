@@ -77,17 +77,10 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/customer_profile.css";
 import { useData } from "./Datacontext.jsx";
-import { apiPost } from "../config/api.js";
 
 const ProfilePage = () => {
   const Navigate = useNavigate();
-  const {
-    customerData,
-    orderHistory,
-    setOrderHistory,
-    paymentHistory,
-    setPaymentHistory,
-  } = useData();
+  const { customerData } = useData();
   const customerInfo =
     customerData && customerData.length > 0
       ? [
@@ -99,36 +92,6 @@ const ProfilePage = () => {
           // Add more information as needed
         ]
       : [];
-
-  const handlePaymentClick = async (event) => {
-    event.preventDefault();
-    try {
-      const response = await apiPost("/show_payment_history");
-      const data = await response.json();
-      console.log("Payment History:", data);
-      setPaymentHistory(data);
-      Navigate("/paymentHistory");
-    } catch (error) {
-      console.error("Error loading payment history", error);
-    }
-  };
-
-  const handleHistoryClick = async (event) => {
-    event.preventDefault();
-    if (customerData && customerData.length > 0) {
-      try {
-        const response = await apiPost("/show_order_history");
-        const data = await response.json();
-        setOrderHistory(data);
-        console.log("Order History:", data);
-        Navigate("/orderHistory");
-      } catch (error) {
-        console.error("Error loading order history", error);
-      }
-    } else {
-      console.error("Customer data is undefined or empty");
-    }
-  };
 
   return (
     <div className="customer-profile">
@@ -156,10 +119,10 @@ const ProfilePage = () => {
             marginTop: 20,
           }}
         >
-          <Button type="primary" href="" onClick={handleHistoryClick}>
+          <Button type="primary" onClick={() => Navigate("/orderHistory")}>
             Order History
           </Button>
-          <Button type="primary" href="" onClick={handlePaymentClick}>
+          <Button type="primary" onClick={() => Navigate("/paymentHistory")}>
             Payment History
           </Button>
           {/* Add more buttons for other actions */}

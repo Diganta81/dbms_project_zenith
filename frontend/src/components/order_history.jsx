@@ -1,11 +1,29 @@
 import { ClockCircleOutlined, ShoppingCartOutlined } from "@ant-design/icons";
-import { Avatar, Card, List, Space } from "antd";
-import React from "react";
+import { Avatar, Card, List, Space, message } from "antd";
+import React, { useEffect } from "react";
 import { useData } from "./Datacontext.jsx";
 import { imageUrl } from "../config/config.js";
+import { apiPost } from "../config/api.js";
 
 const OrderDetails = () => {
-  const { orderHistory } = useData();
+  const { orderHistory, setOrderHistory } = useData();
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const response = await apiPost("/show_order_history");
+        if (response.status === 200) {
+          setOrderHistory(await response.json());
+        } else {
+          message.error(await response.text());
+        }
+      } catch (error) {
+        console.error("Error loading history:", error);
+        message.error("Could not load the history");
+      }
+    };
+    load();
+  }, []);
   const orders = orderHistory;
   return (
     <List
@@ -26,7 +44,8 @@ const OrderDetails = () => {
               <div>Price: {order.price}</div>
               <div>License: {order.license}</div>
               <div>
-                <ClockCircleOutlined /> Time: {order.time}
+                <ClockCircleOutlined /> Time:{" "}
+                {new Date(order.time).toLocaleString()}
               </div>
             </Space>
             <div style={{ marginTop: "16px" }}>
