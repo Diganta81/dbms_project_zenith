@@ -3,9 +3,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiPost } from "../config/api.js";
 import { imageUrl, showNoImage } from "../config/config.js";
 import { isInStock } from "../config/format.js";
+import "../styles/compare.css";
+import CompareButton from "./CompareButton.jsx";
 import { useData } from "./Datacontext.jsx";
 import Price from "./Price.jsx";
 
+// replace={false}: on the product page a card opens the same address, and the
+// Back button must still return to the product before.
 const ProductCard = ({ product }) => {
   const { isLoggedIn, isShopLoggedIn } = useData();
   const navigate = useNavigate();
@@ -44,6 +48,7 @@ const ProductCard = ({ product }) => {
         className="product-card-image"
         to="/productDetails"
         state={{ product }}
+        replace={false}
         tabIndex={-1}
         aria-hidden="true"
       >
@@ -58,6 +63,7 @@ const ProductCard = ({ product }) => {
         className="product-card-details"
         to="/productDetails"
         state={{ product }}
+        replace={false}
       >
         <p className="product-card-brand">{product.brand_name}</p>
         <h3>{product.product_name}</h3>
@@ -68,6 +74,7 @@ const ProductCard = ({ product }) => {
           className="btn btn-outline btn-small add-to-cart"
           to="/productDetails"
           state={{ product }}
+          replace={false}
         >
           Choose option
         </Link>
@@ -82,6 +89,7 @@ const ProductCard = ({ product }) => {
           {inStock ? "Add to cart" : "Out of stock"}
         </button>
       )}
+      <CompareButton product={product} className="compare-link" />
     </article>
   );
 };

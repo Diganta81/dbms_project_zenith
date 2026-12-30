@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import CompareBar from "./CompareBar.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 
@@ -18,6 +19,7 @@ const Layout = () => {
         <Outlet />
       </main>
       <Footer />
+      <CompareBar />
     </div>
   );
 };
