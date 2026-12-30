@@ -1,192 +1,192 @@
-import {
-  Avatar,
-  Button,
-  Collapse,
-  Form,
-  Input,
-  List,
-  Select,
-  Typography,
-  message,
-} from "antd";
-import React, { useEffect, useState } from "react";
+import { Form, Input, Select, message } from "antd";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useData } from "./Datacontext.jsx";
-import { imageUrl, showNoImage } from "../config/config.js";
-import divisions from "./division";
 import { apiPost } from "../config/api.js";
+import { imageUrl, showNoImage } from "../config/config.js";
+import { formatPrice, priceNumber } from "../config/format.js";
+import "../styles/cart.css";
+import { useData } from "./Datacontext.jsx";
+import divisions from "./division.jsx";
+import EmptyState from "./EmptyState.jsx";
 
-const { Panel } = Collapse;
-const { Option } = Select;
+const names = (list) => list.map(({ name }) => ({ value: name, label: name }));
 
-const { Title } = Typography;
-
-const CheckoutCollapse = () => {
-  const Navigate = useNavigate();
+const Checkout = () => {
+  const navigate = useNavigate();
   const { customerData, setCustomerData, totalAmount, setTotalAmount } =
     useData();
-  const [products, setProducts] = useState([]);
-  const getProducts = async () => {
-    try {
-      const response = await apiPost("/show_cart");
-      if (response.status === 200) setProducts(await response.json());
-      const checkout = await apiPost("/checkout");
-      if (checkout.status === 200) {
-        setTotalAmount((await checkout.json()).total);
-      }
-    } catch (error) {
-      console.error("Error loading products", error);
-    }
-  };
+  const [products, setProducts] = useState();
+  const [saving, setSaving] = useState(false);
+  const [form] = Form.useForm();
+  const division = Form.useWatch("division", form);
+  const districts =
+    divisions.find(({ name }) => name === division)?.districts || [];
+  const customer = customerData[0];
 
   useEffect(() => {
-    getProducts();
-  }, []);
-  const [formData, setFormData] = useState({
-    fullName: "",
-    phoneNumber: "",
-    address: "",
-    division: "",
-    district: "",
-  });
+    const load = async () => {
+      try {
+        const [cart, checkout] = await Promise.all([
+          apiPost("/show_cart"),
+          apiPost("/checkout"),
+        ]);
+        if (cart.status === 200 && checkout.status === 200) {
+          setTotalAmount((await checkout.json()).total);
+          setProducts(await cart.json());
+        } else {
+          message.error("Could not load your order");
+        }
+      } catch (error) {
+        console.error("Error loading products", error);
+        message.error("Could not load your order");
+      }
+    };
+    load();
+  }, [setTotalAmount]);
 
-  const [form] = Form.useForm();
-  const districts =
-    divisions.find(({ name }) => name === formData.division)?.districts || [];
-
-  const handleInputChange = (name, value) => {
-    setFormData({ ...formData, [name]: value });
-  };
-
-  const handleFormSubmit = async () => {
+  const handleFormSubmit = async (values) => {
+    setSaving(true);
     try {
       const response = await apiPost("/confirm_order", {
         billing_address: [
-          formData.address,
-          formData.district,
-          formData.division,
+          values.address,
+          values.district,
+          values.division,
         ].join(", "),
       });
-
       if (response.status === 200) {
         const { balance } = await response.json();
-        setCustomerData([{ ...customerData[0], balance }]);
-        message.success("Order confirmed");
-        Navigate("/");
+        setCustomerData([{ ...customer, balance }]);
+        message.success("Order placed");
+        navigate("/paymentHistory");
       } else {
         message.error(await response.text());
       }
     } catch (error) {
       console.error("Error confirming order:", error);
+      message.error("Error confirming order");
+    } finally {
+      setSaving(false);
     }
-
-    // You can perform further actions with form data here, such as submitting to a server
   };
 
   return (
-    <Collapse accordion>
-      <Panel header="Checkout" key="1">
-        <Form form={form} layout="vertical" onFinish={handleFormSubmit}>
-          <Form.Item
-            label="Full Name"
-            name="fullName"
-            rules={[{ required: true, message: "Full Name is required" }]}
-          >
-            <Input
-              value={formData.fullName}
-              onChange={(e) => handleInputChange("fullName", e.target.value)}
-            />
-          </Form.Item>
-          <Form.Item
-            label="Phone Number"
-            name="phoneNumber"
-            rules={[{ required: true, message: "Phone Number is required" }]}
-          >
-            <Input
-              value={formData.phoneNumber}
-              onChange={(e) => handleInputChange("phoneNumber", e.target.value)}
-            />
-          </Form.Item>
-          <Form.Item
-            label="Address"
-            name="address"
-            rules={[{ required: true, message: "Address is required" }]}
-          >
-            <Input.TextArea
-              value={formData.address}
-              onChange={(e) => handleInputChange("address", e.target.value)}
-            />
-          </Form.Item>
-          <Form.Item
-            label="Division"
-            name="division"
-            rules={[{ required: true, message: "Division is required" }]}
-          >
-            <Select
-              value={formData.division}
-              onChange={(value) => {
-                setFormData({ ...formData, division: value, district: "" });
-                form.setFieldsValue({ district: undefined });
+    <div className="container page">
+      <div className="page-title">
+        <h1>Checkout</h1>
+      </div>
+      {products?.length === 0 && (
+        <EmptyState
+          title="Your cart is empty"
+          text="Add a product before you check out."
+          link="/deals"
+          linkText="See the deals"
+        />
+      )}
+      {products?.length > 0 && (
+        <div className="with-summary">
+          <div className="card">
+            <h2>Delivery address</h2>
+            <Form
+              form={form}
+              name="checkout"
+              layout="vertical"
+              requiredMark={false}
+              onFinish={handleFormSubmit}
+              initialValues={{
+                fullName: customer.name,
+                phoneNumber: customer.phone_number,
               }}
             >
-              {divisions.map(({ name }) => (
-                <Option key={name} value={name}>
-                  {name}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Form.Item
-            label="District"
-            name="district"
-            rules={[{ required: true, message: "District is required" }]}
-          >
-            <Select
-              value={formData.district}
-              onChange={(value) => handleInputChange("district", value)}
-            >
-              {districts.map(({ name }) => (
-                <Option key={name} value={name}>
-                  {name}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit">
-              Submit
-            </Button>
-          </Form.Item>
-        </Form>
-      </Panel>
-      <Panel header="Product List" key="2">
-        <List
-          itemLayout="horizontal"
-          dataSource={products}
-          renderItem={(product) => (
-            <List.Item>
-              <List.Item.Meta
-                avatar={
-                  <Avatar
-                    src={
-                      <img
-                        src={imageUrl(product.image)}
-                        onError={showNoImage}
-                        alt=""
-                      />
-                    }
+              <div className="form-grid">
+                <Form.Item
+                  label="Full name"
+                  name="fullName"
+                  rules={[{ required: true, message: "Enter your name" }]}
+                >
+                  <Input autoComplete="name" />
+                </Form.Item>
+                <Form.Item
+                  label="Phone number"
+                  name="phoneNumber"
+                  rules={[
+                    { required: true, message: "Enter your phone number" },
+                  ]}
+                >
+                  <Input autoComplete="tel" />
+                </Form.Item>
+                <Form.Item
+                  className="wide"
+                  label="Address"
+                  name="address"
+                  rules={[{ required: true, message: "Enter your address" }]}
+                >
+                  <Input.TextArea
+                    rows={2}
+                    maxLength={150}
+                    placeholder="House, road, area"
                   />
-                }
-                title={product.product_name}
-                description={`Quantity: ${product.quantity}, Price: ${product.price}, Discounted Price: ${product.discounted_price}, Discount: ${product.discount}`}
-              />
-            </List.Item>
-          )}
-        />
-        <Title level={4}>Total Amount: Rs.{totalAmount}</Title>
-      </Panel>
-    </Collapse>
+                </Form.Item>
+                <Form.Item
+                  label="Division"
+                  name="division"
+                  rules={[{ required: true, message: "Choose a division" }]}
+                >
+                  <Select
+                    options={names(divisions)}
+                    onChange={() => form.setFieldValue("district", undefined)}
+                  />
+                </Form.Item>
+                <Form.Item
+                  label="District"
+                  name="district"
+                  rules={[{ required: true, message: "Choose a district" }]}
+                >
+                  <Select disabled={!division} options={names(districts)} />
+                </Form.Item>
+              </div>
+              <button type="submit" className="btn" disabled={saving}>
+                Place order for {formatPrice(totalAmount)}
+              </button>
+            </Form>
+          </div>
+
+          <aside className="card summary">
+            <h2>Your order</h2>
+            <div>
+              {products.map((product) => (
+                <div
+                  className="item-row"
+                  key={`${product.product_id}-${product.license}`}
+                >
+                  <img
+                    src={imageUrl(product.image)}
+                    onError={showNoImage}
+                    alt=""
+                  />
+                  <div>
+                    <h3>{product.product_name}</h3>
+                    <p className="muted">Quantity {product.quantity}</p>
+                  </div>
+                  <span className="item-row-end">
+                    {formatPrice(priceNumber(product) * product.quantity)}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="summary-line summary-total">
+              <span>Total</span>
+              <span>{formatPrice(totalAmount)}</span>
+            </p>
+            <p className="summary-line muted">
+              <span>Your balance</span>
+              <span>{formatPrice(customer.balance)}</span>
+            </p>
+          </aside>
+        </div>
+      )}
+    </div>
   );
 };
 
-export default CheckoutCollapse;
+export default Checkout;

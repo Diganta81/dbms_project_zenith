@@ -1,19 +1,20 @@
 import { message } from "antd";
-import React, { useEffect, useState } from "react";
-import { FiMinus } from "react-icons/fi";
-import { GoPlus } from "react-icons/go";
-import { MdDelete } from "react-icons/md";
+import { useEffect, useState } from "react";
+import { FiMinus, FiPlus } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+import { apiPost } from "../config/api.js";
+import { imageUrl, showNoImage } from "../config/config.js";
+import { formatPrice, priceNumber } from "../config/format.js";
 import "../styles/cart.css";
 import { useData } from "./Datacontext.jsx";
-import Footer from "./footer.jsx";
-import Header from "./header.jsx";
-import { imageUrl, showNoImage } from "../config/config.js";
-import { apiPost } from "../config/api.js";
+import EmptyState from "./EmptyState.jsx";
+import Price from "./Price.jsx";
+
 const Cart = () => {
-  const Navigate = useNavigate();
-  const { isLoggedIn, setTotalAmount } = useData();
-  const [products, setProducts] = useState([]);
+  const navigate = useNavigate();
+  const { isLoggedIn } = useData();
+  const [products, setProducts] = useState();
+
   const fetchProducts = async () => {
     try {
       const response = await apiPost("/show_cart");
@@ -24,6 +25,7 @@ const Cart = () => {
       }
     } catch (error) {
       console.error("Error loading products", error);
+      message.error("Could not load your cart");
     }
   };
 
@@ -45,103 +47,128 @@ const Cart = () => {
     }
   };
 
-  const changeQuantity = (product, change) => {
-    const quantity = product.quantity + change;
-    if (quantity < 1) return;
+  const changeQuantity = (product, change) =>
     changeCart("/update_cart", {
       product_id: product.product_id,
       license: product.license,
-      quantity,
+      quantity: product.quantity + change,
     });
-  };
 
-  const handleDeleteClick = (product) => {
+  const handleDeleteClick = (product) =>
     changeCart("/remove_from_cart", {
       product_id: product.product_id,
       license: product.license,
     });
-  };
 
-  const handleCheckout = async () => {
-    if (products.length === 0) {
-      message.error("Your cart is empty");
-      return;
-    }
-    try {
-      const response = await apiPost("/checkout");
-      if (response.status == 200) {
-        const { total } = await response.json();
-        setTotalAmount(total);
-        Navigate("/payment");
-      } else {
-        message.error(await response.text());
-      }
-    } catch (error) {
-      console.error("Error during checkout:", error);
-    }
-  };
-
-  if (isLoggedIn == false) {
+  if (!isLoggedIn || products?.length === 0) {
     return (
-      <div>
-        <h1>Please login to view your cart</h1>
-      </div>
-    );
-  } else {
-    return (
-      <div className="cart-page">
-        <Header />
-        <div className="shopping-cart">
+      <div className="container page">
+        <div className="page-title">
           <h1>Your cart</h1>
-          <div className="shopping-cart-inner">
-            {products.map((product) => (
-              <div
-                className="cart-product"
-                key={`${product.product_id}-${product.license}`}
-              >
-                <div className="cart-product-left">
-                  <div className="cart-product-image">
-                    <img
-                      src={imageUrl(product.image)}
-                      onError={showNoImage}
-                      alt=""
-                    />
-                  </div>
-                </div>
-                <div className="cart-product-middle">
-                  <h2 className="items">{product.product_name}</h2>
-                  <div className="cart-product-quantity items">
-                    <button onClick={() => changeQuantity(product, -1)}>
-                      <FiMinus />
-                    </button>
-
-                    <p>{product.quantity}</p>
-                    <button onClick={() => changeQuantity(product, 1)}>
-                      <GoPlus />
-                    </button>
-                  </div>
-                </div>
-                <div className="cart-product-right">
-                  <MdDelete
-                    className="items"
-                    onClick={() => handleDeleteClick(product)}
-                  />
-                  <p className="items">Rs.{product.discounted_price}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* <div>
-          <button onClick={handleCheckout}>Checkout</button>
-        </div> */}
         </div>
-        <div className="cart-checkout">
-          <button onClick={handleCheckout}>Check Out</button>
-        </div>
-        <Footer />
+        {isLoggedIn ? (
+          <EmptyState
+            title="Your cart is empty"
+            text="Products you add will show up here."
+            link="/deals"
+            linkText="See the deals"
+          />
+        ) : (
+          <EmptyState
+            title="Log in to see your cart"
+            text="Your cart is saved in your account."
+            link="/login"
+            linkText="Log in"
+          />
+        )}
       </div>
     );
   }
+
+  const count = (products || []).reduce((sum, item) => sum + item.quantity, 0);
+  const total = (products || []).reduce(
+    (sum, item) => sum + priceNumber(item) * item.quantity,
+    0,
+  );
+
+  return (
+    <div className="container page">
+      <div className="page-title">
+        <h1>Your cart</h1>
+      </div>
+      {products && (
+        <div className="with-summary">
+          <div className="card shopping-cart">
+            {products.map((product) => (
+              <div
+                className="item-row cart-product"
+                key={`${product.product_id}-${product.license}`}
+              >
+                <img
+                  src={imageUrl(product.image)}
+                  onError={showNoImage}
+                  alt=""
+                />
+                <div>
+                  <h3>{product.product_name}</h3>
+                  <Price product={product} />
+                  <div className="cart-product-actions">
+                    <div className="stepper cart-product-quantity">
+                      <button
+                        type="button"
+                        aria-label="Less"
+                        disabled={product.quantity === 1}
+                        onClick={() => changeQuantity(product, -1)}
+                      >
+                        <FiMinus />
+                      </button>
+                      <p>{product.quantity}</p>
+                      <button
+                        type="button"
+                        aria-label="More"
+                        onClick={() => changeQuantity(product, 1)}
+                      >
+                        <FiPlus />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => handleDeleteClick(product)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                <strong className="item-row-end">
+                  {formatPrice(priceNumber(product) * product.quantity)}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          <aside className="card summary">
+            <h2>Summary</h2>
+            <p className="summary-line">
+              <span>Items</span>
+              <span>{count}</span>
+            </p>
+            <p className="summary-line summary-total">
+              <span>Total</span>
+              <span>{formatPrice(total)}</span>
+            </p>
+            <button
+              type="button"
+              className="btn btn-block"
+              onClick={() => navigate("/payment")}
+            >
+              Checkout
+            </button>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default Cart;
