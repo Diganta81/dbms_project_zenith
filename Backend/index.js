@@ -490,71 +490,56 @@ router.post('/show_cart',async(req,res)=>{
 
 router.post('/confirm_order',async(req,res)=>{
   const {customer_phone,billing_address}=req.body;
-  let id;
-  const qu="select id from cart_customer where customer_phone=$1";
-  const pa=[customer_phone];
-  id=await db.query(qu,pa);
-  id=id[0].id;
   try{
-    const query_sum="select cust_price_sum($1) as sum;";
-    const val_sum=[customer_phone];
-    const l_sum = await db.query(query_sum, val_sum);
-    console.log(l_sum[0].sum);
-    let sum=l_sum[0].sum;
-    const query_de='call balance_deduct($1,$2)';
-    const val_de=[sum,id];
-    const result_de = await db.query(query_de, val_de);
-    const query_pay='select count(*) as c from payment';
-    const r = await db.query(query_pay);
-    let pay_id=r[0].c;
-    const pay_query='insert into payment (id,amount,billing_address,c_phone,transaction_status) values($1,$2,$3,$4)';
-    const stst="paid"
-    const pay_val=[pay_id,sum,billing_address,customer_phone,stst];
-    const query='delete from cart_product where id=$1';
-    const val=[id];
-    const result = await db.query(query, val);
-    res.status(200).send("confirmed successfully");
+    const balance=await db.tx(async (t)=>{
+      // Lock the cart so it cannot change or be ordered twice while we pay.
+      const cart=await t.oneOrNone('select id from cart_customer where customer_phone=$1 order by id limit 1 for update',[customer_phone]);
+      const { sum }=await t.one('select cust_price_sum($1) as sum',[customer_phone]);
+      await t.none('call balance_deduct($1,$2)',[sum,cart && cart.id]);
+      // The after_payment trigger moves the cart into order_table.
+      await t.none("insert into payment (amount,billing_address,c_phone,transaction_status) values($1,$2,$3,'paid')",
+        [sum,billing_address,customer_phone]);
+      const customer=await t.one('select balance from customer where phone_number=$1',[customer_phone]);
+      return customer.balance;
+    });
+    res.status(200).send({ balance });
   }
   catch(error){
-    console.error('Error confirming order', error);
-    res.status(500).send('Error confirming order from the database.');
+    sendDbError(res,error,'Error confirming order from the database.');
   }
 });
 
 router.post('/checkout',async(req,res)=>{
   const {customer_phone}=req.body;
-  const query="call cust_price_sum($1,$2)";
-  let sum;
-  const val=[customer_phone,sum];
   try{
-    const result = await db.query(query, val);
-    console.log(result);
-    res.status(200).send(result);
+    const { sum }=await db.one('select cust_price_sum($1) as sum',[customer_phone]);
+    res.status(200).send({ total: Number(sum) });
   }
   catch(error){
-    console.error('Error confirming order', error);
-    res.status(500).send('Error confirming order from the database.');
+    sendDbError(res,error,'Error confirming order from the database.');
   }
 });
 
 
 router.post('/shop_confirmation',async(req,res)=>{
   const {shop_license,products}=req.body;
-  const val=[shop_license];
-  for(let p of products){
-    const query1='delete from order_table where id=$1 and product_id=$2 and license=$3';
-    try{
-      let values=[p.id,p.product_id,p.license,p.quantity,p.time];
-      const result1 = await db.query(query1, values);
-      const query='insert into history values($1,$2,$4,$5,$3)';
-      const result = await db.query(query, values);
-      //console.log(result);
-    }catch(error){
-    console.error('Error confirming order', error);
-    res.status(500).send('Error confirming order from the database.');
+  if(!Array.isArray(products) || products.length===0){
+    return res.status(400).send('No orders selected.');
   }
-}
-res.status(200).send("parsi");
+  // Move the order to the history in one statement, so it cannot get lost.
+  const query=`with done as (
+      delete from order_table where id=$1 and product_id=$2 and license=$3 returning id,product_id,quantity,time,license)
+    insert into history (id,product_id,quantity,time,license) select * from done`;
+  try{
+    await db.tx(async (t)=>{
+      for(const p of products){
+        await t.none(query,[p.id,p.product_id,shop_license]);
+      }
+    });
+    res.status(200).send('Orders confirmed');
+  }catch(error){
+    sendDbError(res,error,'Error confirming order from the database.');
+  }
 });
 
 router.post('/show_order_history',async(req,res)=>{
@@ -571,9 +556,9 @@ router.post('/show_order_history',async(req,res)=>{
   }
 });
 
-router.post('show_payment_history',async(req,res)=>{ 
+router.post('/show_payment_history',async(req,res)=>{ 
   const {customer_phone}=req.body;
-  const query='select * from payment where c_phone=$1';
+  const query='select * from payment where c_phone=$1 order by time desc';
   const val=[customer_phone];
   try{
     const result=await db.query(query,val);
