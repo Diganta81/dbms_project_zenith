@@ -4,8 +4,8 @@ import { IoMdAddCircle } from "react-icons/io";
 import { useNavigate } from "react-router-dom";
 import "../styles/shopProfile.css";
 import { useData } from "./Datacontext.jsx";
-import Footer from "./Footer.jsx";
-import Header from "./Header.jsx";
+import Footer from "./footer.jsx";
+import Header from "./header.jsx";
 import Order from "./order.jsx";
 import { API_URL } from "../config/config.js";
 const ShopProfile = () => {
