@@ -4,10 +4,11 @@ export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 export const NO_IMAGE = "/no-image.svg";
 
 // Uploaded images come from the API, the others from the public folder. Names
-// can contain characters such as "%", which must be encoded.
+// can contain "%", which must be encoded. Do not use encodeURIComponent: Vite
+// does not find files when "&", "," or "+" are encoded.
 export const imageUrl = (image) => {
   if (!image) return NO_IMAGE;
-  const path = "/" + image.split("/").map(encodeURIComponent).join("/");
+  const path = encodeURI(`/${image}`);
   return image.startsWith("uploads/") ? API_URL + path : path;
 };
 
