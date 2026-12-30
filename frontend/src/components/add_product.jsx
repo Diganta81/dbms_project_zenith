@@ -7,13 +7,13 @@
 //   const location = useLocation(); // Use the useLocation hook to get the location object
 //   const data = location.state || {};
 //   console.log(data);
-//   const { categories, license_no } = data || {};
+//   const { categories = [], license_no } = data;
 
 //   const [productName, setProductName] = useState("");
 //   const [brandName, setBrandName] = useState("");
 //   const [id, setId] = useState("");
 //   const [price, setPrice] = useState("");
-//   const [availability, setAvailability] = useState("");
+//   const [availability, setAvailability] = useState("true");
 //   const [category, setCategory] = useState("");
 //   const [subcategory, setSubcategory] = useState("");
 //   const [discount, setDiscount] = useState("");
@@ -65,18 +65,6 @@
 //   };
 
 //   // Function to reset form fields
-//   const resetForm = () => {
-//     setProductName("");
-//     setBrandName("");
-//     setId("");
-//     setPrice("");
-//     setAvailability("");
-//     setCategory("");
-//     setSubcategory("");
-//     setDiscount("");
-//   };
-
-//   // Function to handle category selection
 //   const handleCategoryChange = (event) => {
 //     const selectedCategory = event.target.value;
 //     setCategory(selectedCategory);
@@ -185,13 +173,13 @@
 //   const navigate = useNavigate();
 //   const location = useLocation();
 //   const data = location.state || {};
-//   const { categories, license_no } = data || {};
+//   const { categories = [], license_no } = data;
 
 //   const [productName, setProductName] = useState("");
 //   const [brandName, setBrandName] = useState("");
 //   const [id, setId] = useState("");
 //   const [price, setPrice] = useState("");
-//   const [availability, setAvailability] = useState("");
+//   const [availability, setAvailability] = useState("true");
 //   const [category, setCategory] = useState("");
 //   const [subcategory, setSubcategory] = useState("");
 //   const [discount, setDiscount] = useState("");
@@ -346,7 +334,7 @@
 //             </div>
 //             <div className="w-full md:w-1/2 px-3">
 //               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Discount:
+//                 Discount (%):
 //               </label>
 //               <input
 //                 type="text"
@@ -371,7 +359,7 @@
 // export default CreateProductPage;
 
 import { UploadOutlined } from "@ant-design/icons";
-import { Button, Upload } from "antd";
+import { Button, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/addProduct.css";
@@ -386,13 +374,13 @@ const CreateProductPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const data = location.state || {};
-  const { categories, license_no } = data || {};
+  const { categories = [], license_no } = data;
 
   const [productName, setProductName] = useState("");
   const [brandName, setBrandName] = useState("");
   const [id, setId] = useState("");
   const [price, setPrice] = useState("");
-  const [availability, setAvailability] = useState("");
+  const [availability, setAvailability] = useState("true");
   const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
   const [discount, setDiscount] = useState("");
@@ -404,8 +392,7 @@ const CreateProductPage = () => {
       brand_name: brandName,
       price: price,
       availability: availability,
-      category: category,
-      subcategory: subcategory,
+      sub_id: subcategory,
       discount: discount,
       license_no: license_no,
     };
@@ -419,15 +406,15 @@ const CreateProductPage = () => {
         body: JSON.stringify(send_data),
       });
       if (response.status == 200) {
-        console.log("Product Added", response);
+        message.success("Product added");
         navigate("/shopProfile");
       } else {
-        console.log("Product not added", response);
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during create:", error);
+      message.error("Product not added");
     }
-    resetForm();
   };
 
   const resetForm = () => {
@@ -468,6 +455,7 @@ const CreateProductPage = () => {
                 type="text"
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
+                required
                 className="input-style"
               />
             </div>
@@ -490,6 +478,7 @@ const CreateProductPage = () => {
                 type="text"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
+                required
                 className="input-style"
               />
             </div>
@@ -497,12 +486,14 @@ const CreateProductPage = () => {
               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
                 Availability:
               </label>
-              <input
-                type="text"
+              <select
                 value={availability}
                 onChange={(e) => setAvailability(e.target.value)}
                 className="input-style"
-              />
+              >
+                <option value="true">In stock</option>
+                <option value="false">Out of stock</option>
+              </select>
             </div>
             <div className="w-full md:w-1/2 px-3">
               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
@@ -528,13 +519,14 @@ const CreateProductPage = () => {
               <select
                 value={subcategory}
                 onChange={(e) => setSubcategory(e.target.value)}
+                required
                 className="input-style"
               >
                 <option value="">Select Subcategory</option>
                 {categories
                   .find((cat) => cat.key === category)
                   ?.value.map((subcategory) => (
-                    <option key={subcategory.id} value={subcategory.cat}>
+                    <option key={subcategory.id} value={subcategory.id}>
                       {subcategory.cat}
                     </option>
                   ))}
@@ -542,7 +534,7 @@ const CreateProductPage = () => {
             </div>
             <div className="w-full md:w-1/2 px-3">
               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Discount:
+                Discount (%):
               </label>
               <input
                 type="text"
