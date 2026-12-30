@@ -15,6 +15,8 @@ much of the work is done by PostgreSQL procedures and triggers.
 - Browse by category, search, sort by price and filter by brand
 - See the biggest discounts on the Deals page
 - Compare 2 to 4 products side by side
+- Notifications: order updates, refunds, lower prices, back in stock and a
+  cart reminder
 - Suggestions: similar products, bought together, recently viewed, and
   recommendations from earlier orders
 - Cart, checkout and payment from the Zenith balance
@@ -50,6 +52,7 @@ Backend/              API
   index.js            all routes
   admin/              routes of the admin dashboard
   recommend.js        comparison and recommendations
+  notifications.js    notifications of a customer
   auth.js             login tokens
   images.js           image uploads
   zenith_final.sql    the whole database, for a new installation
