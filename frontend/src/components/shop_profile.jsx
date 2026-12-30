@@ -1,295 +1,216 @@
-import React, { useEffect, useState } from "react";
-import { FaEllipsisV } from "react-icons/fa";
-import { IoMdAddCircle } from "react-icons/io";
-import { useNavigate } from "react-router-dom";
+import { ShopOutlined } from "@ant-design/icons";
+import { Avatar, Input, Pagination, Popconfirm, Select, message } from "antd";
+import { useCallback, useEffect, useState } from "react";
+import { FiPlus } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { apiPost } from "../config/api.js";
+import { imageUrl, showNoImage } from "../config/config.js";
+import { priceNumber } from "../config/format.js";
+import "../styles/customerProfile.css";
+import "../styles/productCard.css";
 import "../styles/shopProfile.css";
 import { useData } from "./Datacontext.jsx";
-import Footer from "./footer.jsx";
-import Header from "./header.jsx";
+import EmptyState from "./EmptyState.jsx";
 import Order from "./order.jsx";
-import { imageUrl, showNoImage } from "../config/config.js";
-import { message } from "antd";
-import { apiGet, apiPost } from "../config/api.js";
-const ShopProfile = () => {
-  const {
-    shopData,
-    setShopData,
-    setShopLicense,
-    setOrderData,
-    setClickedProduct,
-  } = useData();
-  const { address, license_no, name } = shopData;
-  const [orderClicked, setOrderClicked] = useState(false);
-  const navigate = useNavigate();
-  const [shopProducts, setShopProducts] = useState([]);
-  const [openMenuId, setOpenMenuId] = useState(null);
+import Price from "./Price.jsx";
 
-  const fetchProducts = async () => {
+const PAGE_SIZE = 12;
+
+const sorters = {
+  low: (a, b) => priceNumber(a) - priceNumber(b),
+  high: (a, b) => priceNumber(b) - priceNumber(a),
+};
+
+const ShopProfile = () => {
+  const { shopData } = useData();
+  const [view, setView] = useState("products");
+  const [products, setProducts] = useState();
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("default");
+  const [page, setPage] = useState(1);
+
+  const fetchProducts = useCallback(async () => {
     try {
       const response = await apiPost("/shop_show_products");
-      if (response.status == 200) {
-        setShopProducts(await response.json());
+      if (response.status === 200) {
+        setProducts(await response.json());
       } else {
         message.error(await response.text());
       }
     } catch (error) {
-      console.error("Error during show:", error);
+      console.error("Error loading products:", error);
+      message.error("Could not load your products");
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProducts();
-  }, [license_no]);
+  }, [fetchProducts]);
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-  // Deleting the last item of a page must not leave an empty page behind.
-  const pageStart = currentIndex < shopProducts.length ? currentIndex : 0;
-  const visibleProducts = shopProducts.slice(pageStart, pageStart + 5);
-
-  const handlePrevious = () => {
-    setCurrentIndex(Math.max(0, pageStart - 5));
-  };
-  const handleItemClick = () => {
-    setOrderClicked(false);
-  };
-  const handleOrderClick = () => {
-    const temp = !orderClicked;
-    setOrderClicked(temp);
-    if (temp == true) {
-      handleOrder();
-    }
-  };
-  const handleOrder = async () => {
-    setShopLicense(license_no);
-    try {
-      const response = await apiPost("/show_orders");
-      if (response.status == 200) {
-        setOrderData(await response.json());
-      } else {
-        message.error(await response.text());
-      }
-    } catch (error) {
-      console.error("Error during show:", error);
-    }
-  };
-
-  const handleNext = () => {
-    if (pageStart + 5 < shopProducts.length) setCurrentIndex(pageStart + 5);
-  };
-
-  function truncateText(text, maxLength) {
-    if (text.length > maxLength) {
-      return text.substring(0, maxLength) + "...";
-    }
-    return text;
-  }
-
-  const handleProductShow = (product) => {
-    setClickedProduct(product);
-  };
-
-  const toggleMenu = (productId) => {
-    setOpenMenuId(openMenuId === productId ? null : productId);
-  };
-  const handleAddProduct = async (e) => {
-    e.preventDefault();
-    setShopData(shopData);
-    try {
-      const response = await apiGet("/shop/add_product_page");
-      const response_json = await response.json();
-      const data = {
-        categories: response_json,
-      };
-      if (response.status == 200) {
-        navigate("/addProduct", { state: data });
-      }
-    } catch (error) {
-      console.error("Error during create:", error);
-    }
-  };
-  const handleUpdate = (product) => {
-    navigate("/update", {
-      state: { product },
-    });
-  };
   const handleDelete = async (product_id) => {
     try {
-      const response = await apiPost("/shop_delete_product", {
-        product_id: product_id,
-      });
-
-      if (response.status == 200) {
+      const response = await apiPost("/shop_delete_product", { product_id });
+      if (response.status === 200) {
         message.success("Product deleted");
-        setOpenMenuId(null);
         fetchProducts();
       } else {
         message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during delete:", error);
+      message.error("Could not delete the product");
     }
   };
+
+  const found = (products || []).filter(({ product_name }) =>
+    product_name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  if (sorters[sort]) found.sort(sorters[sort]);
+  // Deleting the last product of a page must not leave an empty page behind.
+  const lastPage = Math.max(1, Math.ceil(found.length / PAGE_SIZE));
+  const currentPage = Math.min(page, lastPage);
+  const visible = found.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  const tab = (name, label) => (
+    <button
+      type="button"
+      className={view === name ? "active" : ""}
+      aria-current={view === name}
+      onClick={() => setView(name)}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <>
-      <Header />
-      <div className="w-screen shop-profile-body">
-        {/* Top section with image */}
-        <div className="h-96 mb-8 shop-image w-full"></div>
-
-        {/* Shop information section */}
-        <div className="p-8">
-          <div className="mb-8">
-            {shopData.image && (
-              <img
-                src={imageUrl(shopData.image)}
-                alt={name}
-                className="w-24 h-24 rounded-full object-cover mb-4"
-              />
-            )}
-            <h1 className="text-3xl font-bold shop-name">{name}</h1>
-            <p className="text-gray-600 mb-2">{address || "Shop Location"}</p>
-            {/* Other shop information goes here */}
-          </div>
-
-          {/* Middle section */}
-          <div className="flex">
-            {/* Left side */}
-            <div className="w-1/4 mr-4">
-              <ul className="w-full page-navigation-links">
-                <li className="mb-2 left-top-shop" onClick={handleItemClick}>
-                  Items
-                </li>
-                <li className="mb-2 left-top-shop">About</li>
-                <li className="mb-2 left-top-shop">Shop Policies</li>
-              </ul>
-              <ul className="w-full left-side-bar">
-                <li className="left-sidebar-item" onClick={handleOrderClick}>
-                  Orders
-                </li>
-                <li className="left-sidebar-item">Contact</li>
-                <li className="left-sidebar-item">Report</li>
-              </ul>
-            </div>
-
-            {/* Right side */}
-            {orderClicked == false && (
-              <div className="w-3/4 right-side">
-                <div className="w-100 right-side-top">
-                  {/* Search box */}
-                  <input
-                    type="text"
-                    placeholder="Search product"
-                    className="border border-gray-300 rounded-md p-2 mb-4 w-1/3"
-                  />
-
-                  {/* Sort dropdown */}
-                  <div className=" w-full shop-custom-dropdown">
-                    <h2 className="shop-product-heading">Featured items</h2>
-                    <select className="border border-gray-300 rounded-md p-2 mb-4 shop-product-sort">
-                      <option value="value1">Custom</option>
-                      <option value="value2">Price: Low to High</option>
-                      <option value="value3">Price: High to Low</option>
-                      {/* Add sorting options here */}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Products */}
-                <div className="w-100">
-                  <div className="grid grid-cols-3 gap-4">
-                    {visibleProducts.map((product) => (
-                      <div key={product.id} className="shop-product-card">
-                        <div className="shop-product-image">
-                          <img
-                            src={imageUrl(product.image)}
-                            onError={showNoImage}
-                            alt=""
-                            onClick={handleProductShow.bind(this, product)}
-                          />
-                        </div>
-                        <div className="product-information-under-image">
-                          <div className="product-information">
-                            <p className="shop-product-name">
-                              {truncateText(product.product_name, 25)}
-                            </p>
-                            <p className="shop-product-price">
-                              {product.price}
-                            </p>
-                          </div>
-                          {/* Add more product details here */}
-                          <div className="three-dots-product">
-                            <button
-                              className="focus:outline-none"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <FaEllipsisV
-                                className="text-gray-500"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleMenu(product.id); // Toggle menu visibility
-                                }}
-                              />
-                            </button>
-                          </div>
-                          {/* Dropdown menu */}
-                          {openMenuId === product.id && (
-                            <div className="absolute bottom-16 hover-dots right-4 mt-2 border rounded shadow-md">
-                              {/* Dropdown menu items */}
-                              <button
-                                className="first-update"
-                                onClick={() => handleUpdate(product)}
-                              >
-                                Update
-                              </button>
-                              <button onClick={() => handleDelete(product.id)}>
-                                Delete
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                    <div
-                      className=" shop-product-card add-icon-container"
-                      onClick={handleAddProduct}
-                    >
-                      <IoMdAddCircle className="add-icon" />
-                    </div>
-                  </div>
-                  <div className="shop-buttons">
-                    <button
-                      onClick={handlePrevious}
-                      disabled={pageStart === 0}
-                      className="button-style"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      onClick={handleNext}
-                      disabled={pageStart + 5 >= shopProducts.length}
-                      className="button-style"
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {orderClicked == true && <Order />}
-          </div>
-
-          {/* About section */}
-          <div className="mt-8">
-            <h2 className="text-2xl font-bold mb-4">About</h2>
-            <p className="mb-2">Shop description goes here...</p>
-            {/* Social media links */}
-            <div>{/* Social media icons */}</div>
+    <div className="container page">
+      <div className="page-title">
+        <div className="shop-head">
+          <Avatar
+            size={72}
+            src={shopData.image && imageUrl(shopData.image)}
+            icon={<ShopOutlined />}
+          />
+          <div>
+            <h1>{shopData.name}</h1>
+            <p className="muted">{shopData.address}</p>
           </div>
         </div>
+        <Link className="btn add-product-link" to="/addProduct">
+          <FiPlus /> Add product
+        </Link>
       </div>
-      <Footer />
-    </>
+
+      <div className="account">
+        <nav className="account-nav" aria-label="Shop">
+          {tab("products", "Products")}
+          {tab("orders", "Orders")}
+        </nav>
+
+        {view === "orders" && <Order />}
+
+        {view === "products" && products?.length === 0 && (
+          <EmptyState
+            title="No products yet"
+            text="Add your first product to start selling."
+            link="/addProduct"
+            linkText="Add product"
+          />
+        )}
+
+        {view === "products" && products?.length > 0 && (
+          <section>
+            <div className="shop-tools">
+              <Input
+                allowClear
+                placeholder="Search your products"
+                aria-label="Search your products"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+              <Select
+                aria-label="Sort"
+                value={sort}
+                onChange={setSort}
+                options={[
+                  { value: "default", label: "Default order" },
+                  { value: "low", label: "Price: low to high" },
+                  { value: "high", label: "Price: high to low" },
+                ]}
+              />
+            </div>
+            {visible.length === 0 && (
+              <EmptyState title="No product with that name" />
+            )}
+            <div className="product-grid">
+              {visible.map((product) => (
+                <article
+                  key={product.id}
+                  className="product-card shop-product-card"
+                >
+                  <div className="product-card-image">
+                    <img
+                      src={imageUrl(product.image)}
+                      onError={showNoImage}
+                      alt=""
+                      loading="lazy"
+                    />
+                    {product.availability === false && (
+                      <span className="stock-label">Out of stock</span>
+                    )}
+                  </div>
+                  <div className="product-card-details">
+                    <p className="product-card-brand">{product.brand_name}</p>
+                    <h3 className="shop-product-name">
+                      {product.product_name}
+                    </h3>
+                    <Price product={product} />
+                  </div>
+                  <div className="shop-product-actions">
+                    <Link
+                      className="btn btn-outline btn-small"
+                      to="/update"
+                      state={{ product }}
+                    >
+                      Edit
+                    </Link>
+                    <Popconfirm
+                      title="Delete this product?"
+                      okText="Delete"
+                      onConfirm={() => handleDelete(product.id)}
+                    >
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-small"
+                      >
+                        Delete
+                      </button>
+                    </Popconfirm>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {lastPage > 1 && (
+              <div className="shop-pages">
+                <Pagination
+                  current={currentPage}
+                  pageSize={PAGE_SIZE}
+                  total={found.length}
+                  showSizeChanger={false}
+                  onChange={setPage}
+                />
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </div>
   );
 };
 

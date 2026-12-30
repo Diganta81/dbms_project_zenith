@@ -1,407 +1,42 @@
-// import React, { useState } from "react";
-// import { useLocation, useNavigate } from "react-router-dom"; // Import the useNavigate hook from the react-router-dom package
-// import "../styles/addProduct.css"; // Import CSS file for styling
-
-// const CreateProductPage = () => {
-//   const navigate = useNavigate(); // Use the useNavigate hook to get the navigate function
-//   const location = useLocation(); // Use the useLocation hook to get the location object
-//   const data = location.state || {};
-//   console.log(data);
-//   const { categories = [], license_no } = data;
-
-//   const [productName, setProductName] = useState("");
-//   const [brandName, setBrandName] = useState("");
-//   const [id, setId] = useState("");
-//   const [price, setPrice] = useState("");
-//   const [availability, setAvailability] = useState("true");
-//   const [category, setCategory] = useState("");
-//   const [subcategory, setSubcategory] = useState("");
-//   const [discount, setDiscount] = useState("");
-
-//   // Function to handle form submission
-//   const handleSubmit = async (event) => {
-//     event.preventDefault();
-//     // Send form data to router endpoint
-//     console.log({
-//       productName,
-//       brandName,
-//       id,
-//       price,
-//       availability,
-//       category,
-//       subcategory,
-//       discount,
-//       license_no,
-//     });
-//     const send_data = {
-//       product_name: productName,
-//       brand_name: brandName,
-//       id: id,
-//       price: price,
-//       availability: availability,
-//       category: subcategory,
-//       discount: discount,
-//       license_no: license_no,
-//     };
-
-//     try {
-//       const response = await fetch("http://localhost:3000/shop/add_product", {
-//         method: "POST",
-//         headers: {
-//           "Content-Type": "application/json",
-//         },
-//         body: JSON.stringify(send_data),
-//       });
-//       if (response.status == 200) {
-//         console.log("Product Added", response);
-//       } else {
-//         console.log("Product not added", response);
-//       }
-//     } catch (error) {
-//       console.error("Error during create:", error);
-//     }
-//     // Reset form fields after submission
-//     resetForm();
-//   };
-
-//   // Function to reset form fields
-//   const handleCategoryChange = (event) => {
-//     const selectedCategory = event.target.value;
-//     setCategory(selectedCategory);
-//     // Reset subcategory when category changes
-//     setSubcategory("");
-//   };
-
-//   return (
-//     <div className="create-product-container">
-//       <h2>Create Product</h2>
-//       <form onSubmit={handleSubmit} className="form">
-//         <div className="form-group">
-//           <label>Product Name:</label>
-//           <input
-//             type="text"
-//             value={productName}
-//             onChange={(e) => setProductName(e.target.value)}
-//           />
-//         </div>
-//         <div className="form-group">
-//           <label>Brand Name:</label>
-//           <input
-//             type="text"
-//             value={brandName}
-//             onChange={(e) => setBrandName(e.target.value)}
-//           />
-//         </div>
-//         <div className="form-group">
-//           <label>ID:</label>
-//           <input
-//             type="text"
-//             value={id}
-//             onChange={(e) => setId(e.target.value)}
-//           />
-//         </div>
-//         <div className="form-group">
-//           <label>Price:</label>
-//           <input
-//             type="text"
-//             value={price}
-//             onChange={(e) => setPrice(e.target.value)}
-//           />
-//         </div>
-//         <div className="form-group">
-//           <label>Availability:</label>
-//           <input
-//             type="text"
-//             value={availability}
-//             onChange={(e) => setAvailability(e.target.value)}
-//           />
-//         </div>
-//         <div className="form-group">
-//           <label>Category:</label>
-//           <select value={category} onChange={handleCategoryChange}>
-//             <option value="">Select Category</option>
-//             {categories.map((category) => (
-//               <option key={category.key} value={category.key}>
-//                 {category.key}
-//               </option>
-//             ))}
-//           </select>
-//         </div>
-//         <div className="form-group">
-//           <label>Subcategory:</label>
-//           <select
-//             value={subcategory}
-//             onChange={(e) => setSubcategory(e.target.value)}
-//           >
-//             <option value="">Select Subcategory</option>
-//             {categories
-//               .find((cat) => cat.key === category)
-//               ?.value.map((subcategory) => (
-//                 <option key={subcategory.id} value={subcategory.cat}>
-//                   {subcategory.cat}
-//                 </option>
-//               ))}
-//           </select>
-//         </div>
-
-//         <div className="form-group">
-//           <label>Discount:</label>
-//           <input
-//             type="text"
-//             value={discount}
-//             onChange={(e) => setDiscount(e.target.value)}
-//           />
-//         </div>
-//         <button type="submit">Submit</button>
-//       </form>
-//     </div>
-//   );
-// };
-
-// export default CreateProductPage;
-
-// import React, { useState } from "react";
-// import { useLocation, useNavigate } from "react-router-dom";
-// import { Upload, Input, Button, Switch } from "antd";
-// import { UploadOutlined } from "@ant-design/icons";
-// import "../styles/addProduct.css";
-
-// const CreateProductPage = () => {
-//   const [uploadType, setUploadType] = useState("local");
-//   const [imageUrl, setImageUrl] = useState("");
-//   const [fileList, setFileList] = useState([]);
-//   const navigate = useNavigate();
-//   const location = useLocation();
-//   const data = location.state || {};
-//   const { categories = [], license_no } = data;
-
-//   const [productName, setProductName] = useState("");
-//   const [brandName, setBrandName] = useState("");
-//   const [id, setId] = useState("");
-//   const [price, setPrice] = useState("");
-//   const [availability, setAvailability] = useState("true");
-//   const [category, setCategory] = useState("");
-//   const [subcategory, setSubcategory] = useState("");
-//   const [discount, setDiscount] = useState("");
-
-//   const handleSubmit = async (event) => {
-//     event.preventDefault();
-//     const send_data = {
-//       product_name: productName,
-//       brand_name: brandName,
-//       price: price,
-//       availability: availability,
-//       category: category,
-//       subcategory: subcategory,
-//       discount: discount,
-//       license_no: license_no,
-//     };
-
-//     try {
-//       const response = await fetch("http://localhost:3000/shop/add_product", {
-//         method: "POST",
-//         headers: {
-//           "Content-Type": "application/json",
-//         },
-//         body: JSON.stringify(send_data),
-//       });
-//       if (response.status == 200) {
-//         console.log("Product Added", response);
-//         navigate("/shopProfile");
-//       } else {
-//         console.log("Product not added", response);
-//       }
-//     } catch (error) {
-//       console.error("Error during create:", error);
-//     }
-//     resetForm();
-//   };
-
-//   const resetForm = () => {
-//     setProductName("");
-//     setBrandName("");
-//     setPrice("");
-//     setAvailability("");
-//     setCategory("");
-//     setSubcategory("");
-//     setDiscount("");
-//   };
-
-//   const handleCategoryChange = (event) => {
-//     const selectedCategory = event.target.value;
-//     setCategory(selectedCategory);
-//     setSubcategory("");
-//   };
-
-//   return (
-//     <div className="add-outer-container">
-//       <div className="add-product-container mx-auto">
-//         {/* <h2 className="text-3xl font-bold mb-6">Create Product</h2> */}
-//         <form onSubmit={handleSubmit} className="space-y-4">
-//           {" "}
-//           {/* Reduce space between form groups */}
-//           <div className="flex flex-wrap -mx-3">
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Product Name:
-//               </label>
-//               <input
-//                 type="text"
-//                 value={productName}
-//                 onChange={(e) => setProductName(e.target.value)}
-//                 className="input-style"
-//               />
-//             </div>
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Brand Name:
-//               </label>
-//               <input
-//                 type="text"
-//                 value={brandName}
-//                 onChange={(e) => setBrandName(e.target.value)}
-//                 className="input-style"
-//               />
-//             </div>
-//             {/* <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 ID:
-//               </label>
-//               <input
-//                 type="text"
-//                 value={id}
-//                 onChange={(e) => setId(e.target.value)}
-//                 className="input-style"
-//               />
-//             </div> */}
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Price:
-//               </label>
-//               <input
-//                 type="text"
-//                 value={price}
-//                 onChange={(e) => setPrice(e.target.value)}
-//                 className="input-style"
-//               />
-//             </div>
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Availability:
-//               </label>
-//               <input
-//                 type="text"
-//                 value={availability}
-//                 onChange={(e) => setAvailability(e.target.value)}
-//                 className="input-style"
-//               />
-//             </div>
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Category:
-//               </label>
-//               <select
-//                 value={category}
-//                 onChange={handleCategoryChange}
-//                 className="input-style"
-//               >
-//                 <option value="">Select Category</option>
-//                 {categories.map((category) => (
-//                   <option key={category.key} value={category.key}>
-//                     {category.key}
-//                   </option>
-//                 ))}
-//               </select>
-//             </div>
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Subcategory:
-//               </label>
-//               <select
-//                 value={subcategory}
-//                 onChange={(e) => setSubcategory(e.target.value)}
-//                 className="input-style"
-//               >
-//                 <option value="">Select Subcategory</option>
-//                 {categories
-//                   .find((cat) => cat.key === category)
-//                   ?.value.map((subcategory) => (
-//                     <option key={subcategory.id} value={subcategory.cat}>
-//                       {subcategory.cat}
-//                     </option>
-//                   ))}
-//               </select>
-//             </div>
-//             <div className="w-full md:w-1/2 px-3">
-//               <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-//                 Discount (%):
-//               </label>
-//               <input
-//                 type="text"
-//                 value={discount}
-//                 onChange={(e) => setDiscount(e.target.value)}
-//                 className="input-style"
-//               />
-//             </div>
-//           </div>
-//           <button
-//             type="submit"
-//             className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-//           >
-//             Submit
-//           </button>
-//         </form>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default CreateProductPage;
-
-import { UploadOutlined } from "@ant-design/icons";
-import { Button, Upload, message } from "antd";
-import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import "../styles/addProduct.css";
-import { useData } from "./Datacontext.jsx";
+import { Form, Input, InputNumber, Select, message } from "antd";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { apiPost, withImage } from "../config/api.js";
+import AuthCard from "./AuthCard.jsx";
+import { useData } from "./Datacontext.jsx";
+import ImageField from "./ImageField.jsx";
+import { stockOptions } from "./update_product.jsx";
 
-const CreateProductPage = () => {
-  const { shopData, setShopData } = useData();
-  const [uploadType, setUploadType] = useState("local");
-  const [imageUrl, setImageUrl] = useState("");
-  const [fileList, setFileList] = useState([]);
+const required = (text) => ({ required: true, message: text });
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const AddProduct = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const data = location.state || {};
-  const { categories = [] } = data;
+  const { categoryData } = useData();
+  const [form] = Form.useForm();
+  const [saving, setSaving] = useState(false);
+  const category = Form.useWatch("category", form);
+  const subcategories =
+    categoryData.find(({ key }) => key === category)?.value || [];
 
-  const [productName, setProductName] = useState("");
-  const [brandName, setBrandName] = useState("");
-  const [id, setId] = useState("");
-  const [price, setPrice] = useState("");
-  const [availability, setAvailability] = useState("true");
-  const [category, setCategory] = useState("");
-  const [subcategory, setSubcategory] = useState("");
-  const [discount, setDiscount] = useState("");
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    const send_data = {
-      product_name: productName,
-      brand_name: brandName,
-      price: price,
-      availability: availability,
-      sub_id: subcategory,
-      discount: discount,
-    };
-
+  const handleSubmit = async (values) => {
+    setSaving(true);
     try {
       const response = await apiPost(
         "/shop/add_product",
-        withImage(send_data, fileList),
+        withImage(
+          {
+            product_name: values.product_name,
+            brand_name: values.brand_name,
+            price: values.price,
+            availability: values.availability,
+            sub_id: values.sub_id,
+            discount: values.discount,
+          },
+          values.image || [],
+        ),
       );
-      if (response.status == 200) {
+      if (response.status === 200) {
         message.success("Product added");
         navigate("/shopProfile");
       } else {
@@ -410,150 +45,90 @@ const CreateProductPage = () => {
     } catch (error) {
       console.error("Error during create:", error);
       message.error("Product not added");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleCategoryChange = (event) => {
-    const selectedCategory = event.target.value;
-    setCategory(selectedCategory);
-    setSubcategory("");
-  };
-
-  const handleImageUpload = (info) => {
-    let fileList = [...info.fileList];
-
-    // Limit to only one file
-    fileList = fileList.slice(-1);
-
-    setFileList(fileList);
-  };
-
   return (
-    <div className="add-outer-container">
-      <div className="add-product-container mx-auto">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex flex-wrap -mx-3">
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Product Name:
-              </label>
-              <input
-                type="text"
-                value={productName}
-                onChange={(e) => setProductName(e.target.value)}
-                required
-                className="input-style"
-              />
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Brand Name:
-              </label>
-              <input
-                type="text"
-                value={brandName}
-                onChange={(e) => setBrandName(e.target.value)}
-                className="input-style"
-              />
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Price:
-              </label>
-              <input
-                type="text"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                required
-                className="input-style"
-              />
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Availability:
-              </label>
-              <select
-                value={availability}
-                onChange={(e) => setAvailability(e.target.value)}
-                className="input-style"
-              >
-                <option value="true">In stock</option>
-                <option value="false">Out of stock</option>
-              </select>
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Category:
-              </label>
-              <select
-                value={category}
-                onChange={handleCategoryChange}
-                className="input-style"
-              >
-                <option value="">Select Category</option>
-                {categories.map((category) => (
-                  <option key={category.key} value={category.key}>
-                    {category.key}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Subcategory:
-              </label>
-              <select
-                value={subcategory}
-                onChange={(e) => setSubcategory(e.target.value)}
-                required
-                className="input-style"
-              >
-                <option value="">Select Subcategory</option>
-                {categories
-                  .find((cat) => cat.key === category)
-                  ?.value.map((subcategory) => (
-                    <option key={subcategory.id} value={subcategory.id}>
-                      {subcategory.cat}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Discount (%):
-              </label>
-              <input
-                type="text"
-                value={discount}
-                onChange={(e) => setDiscount(e.target.value)}
-                className="input-style"
-              />
-            </div>
-            <div className="w-full md:w-1/2 px-3">
-              <label className="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-1">
-                Image:
-              </label>
-              <Upload
-                accept=".jpg,.jpeg,.png,.gif,.webp"
-                maxCount={1}
-                fileList={fileList}
-                beforeUpload={() => false}
-                onChange={handleImageUpload}
-              >
-                <Button icon={<UploadOutlined />}>Select Image</Button>
-              </Upload>
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+    <AuthCard wide title="Add product" text="It goes on sale right away.">
+      <Form
+        form={form}
+        name="product"
+        layout="vertical"
+        requiredMark="optional"
+        initialValues={{ availability: true }}
+        onFinish={handleSubmit}
+      >
+        <div className="form-grid">
+          <Form.Item
+            className="wide"
+            name="product_name"
+            label="Product name"
+            rules={[required("Enter the product name")]}
           >
-            Submit
+            <Input />
+          </Form.Item>
+          <Form.Item name="brand_name" label="Brand">
+            <Input />
+          </Form.Item>
+          <Form.Item
+            name="availability"
+            label="Stock"
+            rules={[required("Choose the stock")]}
+          >
+            <Select options={stockOptions} />
+          </Form.Item>
+          <Form.Item
+            name="category"
+            label="Category"
+            rules={[required("Choose a category")]}
+          >
+            <Select
+              showSearch
+              options={categoryData.map(({ key }) => ({
+                value: key,
+                label: capitalize(key),
+              }))}
+              onChange={() => form.setFieldValue("sub_id", undefined)}
+            />
+          </Form.Item>
+          <Form.Item
+            name="sub_id"
+            label="Subcategory"
+            rules={[required("Choose a subcategory")]}
+          >
+            <Select
+              disabled={!category}
+              options={subcategories.map(({ id, cat }) => ({
+                value: id,
+                label: capitalize(cat),
+              }))}
+            />
+          </Form.Item>
+          <Form.Item
+            name="price"
+            label="Price (Rs.)"
+            rules={[required("Enter the price")]}
+          >
+            <InputNumber min={1} />
+          </Form.Item>
+          <Form.Item name="discount" label="Discount (%)">
+            <InputNumber min={0} max={99} />
+          </Form.Item>
+          <ImageField label="Photo" />
+        </div>
+        <div className="flex gap-3">
+          <button type="submit" className="btn" disabled={saving}>
+            Add product
           </button>
-        </form>
-      </div>
-    </div>
+          <Link className="btn btn-outline" to="/shopProfile">
+            Cancel
+          </Link>
+        </div>
+      </Form>
+    </AuthCard>
   );
 };
 
-export default CreateProductPage;
+export default AddProduct;

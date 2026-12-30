@@ -1,18 +1,20 @@
-import { Button, Form, Input, Select, message } from "antd";
-import React from "react";
-import {
-  Navigate as Redirect,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Form, InputNumber, Select, message } from "antd";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { apiPost } from "../config/api.js";
-const UpdateProductForm = () => {
-  const Navigate = useNavigate();
-  const location = useLocation();
-  const { product } = location.state || {};
+import { percentOff } from "../config/format.js";
+import AuthCard from "./AuthCard.jsx";
 
-  // Only stock and discount belong to this shop. The name and brand are
-  // shared by every shop that sells the product.
+export const stockOptions = [
+  { value: true, label: "In stock" },
+  { value: false, label: "Out of stock" },
+];
+
+// Only stock and discount belong to this shop. The name and brand are shared
+// by every shop that sells the product.
+const UpdateProductForm = () => {
+  const navigate = useNavigate();
+  const { product } = useLocation().state || {};
+
   const handleSubmit = async ({ availability, discount }) => {
     try {
       const response = await apiPost("/shop/product_update", {
@@ -22,7 +24,7 @@ const UpdateProductForm = () => {
       });
       if (response.status === 200) {
         message.success("Product updated successfully!");
-        Navigate("/shopProfile");
+        navigate("/shopProfile");
       } else {
         message.error(await response.text());
       }
@@ -32,37 +34,41 @@ const UpdateProductForm = () => {
     }
   };
 
-  if (!product) return <Redirect to="/shopProfile" replace />;
+  if (!product) return <Navigate to="/shopProfile" replace />;
 
   return (
-    <Form
-      onFinish={handleSubmit}
-      layout="vertical"
-      initialValues={{ availability: product.availability }}
-    >
-      <h2>{product.product_name}</h2>
-      <Form.Item label="Availability" name="availability">
-        <Select
-          options={[
-            { value: true, label: "In stock" },
-            { value: false, label: "Out of stock" },
-          ]}
-        />
-      </Form.Item>
-      <Form.Item label="Discount (%)" name="discount">
-        <Input
-          type="number"
-          min={0}
-          max={99}
-          placeholder={product.discount || "No discount"}
-        />
-      </Form.Item>
-      <Form.Item>
-        <Button type="primary" htmlType="submit">
-          Update
-        </Button>
-      </Form.Item>
-    </Form>
+    <AuthCard title="Edit product" text={product.product_name}>
+      <Form
+        name="product"
+        layout="vertical"
+        requiredMark={false}
+        onFinish={handleSubmit}
+        initialValues={{ availability: product.availability }}
+      >
+        <Form.Item label="Stock" name="availability">
+          <Select options={stockOptions} />
+        </Form.Item>
+        <Form.Item
+          label="New discount (%)"
+          name="discount"
+          extra={
+            percentOff(product)
+              ? `Now ${percentOff(product)}%. Leave empty to keep it.`
+              : "No discount now."
+          }
+        >
+          <InputNumber min={0} max={99} />
+        </Form.Item>
+        <div className="flex gap-3">
+          <button type="submit" className="btn">
+            Save
+          </button>
+          <Link className="btn btn-outline" to="/shopProfile">
+            Cancel
+          </Link>
+        </div>
+      </Form>
+    </AuthCard>
   );
 };
 

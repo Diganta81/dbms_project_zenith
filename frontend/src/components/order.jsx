@@ -1,71 +1,48 @@
-// import React from "react";
-// import "../styles/order.css";
-// import { useData } from "./Datacontext.jsx";
-// const Order = () => {
-//   const { shopLicense, setShopLicense, orderData, setOrderData } = useData();
-//   console.log("orderData", orderData);
-//   console.log("shopLicense", shopLicense);
-
-//   return (
-//     <div className="outer-order">
-//       {orderData.map((order, index) => {
-//         return (
-//           <div className="order-product-card" key={index}>
-//             <div className="order-image">
-//               <img src={order.image} alt="" />
-//             </div>
-//             <div className="order-middle">
-//               <h2>{order.name}</h2>
-//               <h2>{order.product}</h2>
-//             </div>
-//             <div className="order-right">
-//               <h2>${order.price}</h2>
-//               <h2>Quantity:{order.quantity}</h2>
-//             </div>
-//           </div>
-//         );
-//       })}
-//     </div>
-//   );
-// };
-
-import { Button, Card, Checkbox, Col, Row, Typography, message } from "antd";
-import moment from "moment";
-import React, { useState } from "react";
-import { useData } from "./Datacontext.jsx";
-import { imageUrl, showNoImage } from "../config/config.js";
+import { Checkbox, message } from "antd";
+import { useEffect, useState } from "react";
 import { apiPost } from "../config/api.js";
-const { Meta } = Card;
-const { Title, Text } = Typography;
+import { imageUrl, showNoImage } from "../config/config.js";
+import { formatDate, formatPrice } from "../config/format.js";
+import EmptyState from "./EmptyState.jsx";
 
-const OrderShowingComponent = () => {
-  const { shopLicense, setShopLicense, orderData, setOrderData } = useData();
-  const [selectedProducts, setSelectedProducts] = useState([]);
+// Orders of a shop that still have to be confirmed.
+const ShopOrders = () => {
+  const [orders, setOrders] = useState();
+  const [selected, setSelected] = useState([]);
 
-  const handleProductSelection = (product) => {
-    if (selectedProducts.includes(product)) {
-      setSelectedProducts(selectedProducts.filter((p) => p !== product));
-    } else {
-      setSelectedProducts([...selectedProducts, product]);
-    }
-  };
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const response = await apiPost("/show_orders");
+        if (response.status === 200) {
+          setOrders(await response.json());
+        } else {
+          message.error(await response.text());
+        }
+      } catch (error) {
+        console.error("Error loading orders:", error);
+        message.error("Could not load the orders");
+      }
+    };
+    load();
+  }, []);
+
+  const toggle = (order) =>
+    setSelected(
+      selected.includes(order)
+        ? selected.filter((item) => item !== order)
+        : [...selected, order],
+    );
 
   const handleConfirmOrder = async () => {
-    // Perform order confirmation logic here
     try {
       const response = await apiPost("/shop_confirmation", {
-        products: selectedProducts,
+        products: selected,
       });
-
-      if (response.status == 200) {
+      if (response.status === 200) {
         message.success("Order confirmed successfully");
-        const updatedOrderData = orderData.filter(
-          (order) => !selectedProducts.includes(order),
-        );
-        setOrderData(updatedOrderData);
-
-        // Clear selectedProducts
-        setSelectedProducts([]);
+        setOrders(orders.filter((order) => !selected.includes(order)));
+        setSelected([]);
       } else {
         message.error(await response.text());
       }
@@ -75,57 +52,54 @@ const OrderShowingComponent = () => {
     }
   };
 
+  if (!orders) return null;
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        title="No orders waiting"
+        text="New orders appear here for you to confirm."
+      />
+    );
+  }
   return (
-    <div>
-      <Row gutter={[16, 16]}>
-        {orderData.map((order, index) => (
-          <Col key={index} xs={24} sm={12} md={8} lg={6}>
-            <Card
-              cover={
-                <img
-                  alt={order.product_name}
-                  src={imageUrl(order.image)}
-                  onError={showNoImage}
-                />
-              }
-              actions={[
-                <Checkbox
-                  key="select"
-                  checked={selectedProducts.includes(order)}
-                  onChange={() => handleProductSelection(order)}
-                />,
-              ]}
-            >
-              <Meta
-                title={order.product_name}
-                description={
-                  <>
-                    <Title level={5}>{order.brand_name}</Title>
-                    <Text>Quantity: {order.quantity}</Text>
-                    <br />
-                    <Text>
-                      Time: {moment(order.time).format("YYYY-MM-DD HH:mm")}
-                    </Text>
-                    <br />
-                    <Text>Price: {order.price}</Text>
-                  </>
-                }
-              />
-            </Card>
-          </Col>
+    <section className="card">
+      <div className="orders-head">
+        <h2>Orders to confirm</h2>
+        <button
+          type="button"
+          className="btn"
+          disabled={selected.length === 0}
+          onClick={handleConfirmOrder}
+        >
+          {selected.length ? `Confirm ${selected.length} selected` : "Confirm"}
+        </button>
+      </div>
+      <div>
+        {orders.map((order) => (
+          <label
+            className="item-row shop-order"
+            key={`${order.id}-${order.product_id}`}
+          >
+            <Checkbox
+              checked={selected.includes(order)}
+              onChange={() => toggle(order)}
+            />
+            <img src={imageUrl(order.image)} onError={showNoImage} alt="" />
+            <div>
+              <p className="muted">{order.brand_name}</p>
+              <h3>{order.product_name}</h3>
+              <p className="muted">
+                Quantity {order.quantity}, ordered {formatDate(order.time)}
+              </p>
+            </div>
+            <span className="item-row-end muted">
+              List price {formatPrice(order.price)}
+            </span>
+          </label>
         ))}
-      </Row>
-      <Button
-        type="primary"
-        disabled={selectedProducts.length === 0}
-        onClick={handleConfirmOrder}
-      >
-        Confirm Order
-      </Button>
-    </div>
+      </div>
+    </section>
   );
 };
 
-export default OrderShowingComponent;
-
-// export default Order;
+export default ShopOrders;
