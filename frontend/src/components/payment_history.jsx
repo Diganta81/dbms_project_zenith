@@ -2,8 +2,8 @@ import { Table } from "antd";
 import React from "react";
 import { useData } from "./Datacontext.jsx";
 
-const PaymentPage = ({ payments }) => {
-  const { paymentHistory, setPaymentHistory } = useData();
+const PaymentPage = () => {
+  const { paymentHistory } = useData();
   const columns = [
     {
       title: "Payment ID",
@@ -12,8 +12,9 @@ const PaymentPage = ({ payments }) => {
     },
     {
       title: "Date",
-      dataIndex: "date",
-      key: "date",
+      dataIndex: "time",
+      key: "time",
+      render: (time) => new Date(time).toLocaleString(),
     },
     {
       title: "Amount",
@@ -39,7 +40,7 @@ const PaymentPage = ({ payments }) => {
 
   return (
     <div>
-      <Table columns={columns} dataSource={paymentHistory} />
+      <Table columns={columns} dataSource={paymentHistory} rowKey="payment_id" />
     </div>
   );
 };
