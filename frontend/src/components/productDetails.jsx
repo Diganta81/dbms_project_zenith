@@ -1,284 +1,269 @@
-import { message } from "antd";
-import React, { useEffect, useState } from "react";
-import { AiOutlineDislike, AiOutlineLike } from "react-icons/ai";
-import { FiMinus } from "react-icons/fi";
-import { GoPlus } from "react-icons/go";
+import { Form, Input, Rate, message } from "antd";
+import { useEffect, useMemo, useState } from "react";
+import { FiMinus, FiPlus } from "react-icons/fi";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { apiPost } from "../config/api.js";
+import { imageUrl, showNoImage } from "../config/config.js";
 import "../styles/product_details.css";
 import { useData } from "./Datacontext.jsx";
-import Footer from "./footer.jsx";
-import Header from "./header.jsx";
-import { imageUrl, showNoImage } from "../config/config.js";
-import { Navigate, useLocation } from "react-router-dom";
-import { apiPost } from "../config/api.js";
+import Price from "./Price.jsx";
+
+const parseHtml = (html) =>
+  new DOMParser().parseFromString(html || "", "text/html");
+
+const textOf = (element) => element?.textContent.trim() || "";
+
+// The database stores these as HTML from another site. Only the text is used,
+// so nothing in it can run on our page.
+const readDescription = (html) =>
+  [...parseHtml(html).querySelectorAll("p, li")]
+    .map(textOf)
+    .filter((text, index, all) => text && all.indexOf(text) === index);
+
+const readSpecification = (html) =>
+  [...parseHtml(html).querySelectorAll(".index-row")]
+    .map((row) => [
+      textOf(row.querySelector(".index-rowKey")),
+      textOf(row.querySelector(".index-rowValue")),
+    ])
+    .filter(([key, value]) => key && value && value !== "NA");
+
 const ProductDetailsPage = () => {
-  const {
-    customerData,
-    isLoggedIn,
-    clickedProduct,
-    setClickedProduct,
-    cartProducts,
-    setCartProducts,
-  } = useData();
+  const { customerData, isLoggedIn, isShopLoggedIn } = useData();
   const { state } = useLocation();
-  const product = state?.product || clickedProduct;
-  const {
-    product_name,
-    brand_name,
-    price,
-    id,
-    shop_license,
-    image,
-    discounted_price,
-    discount,
-    description,
-    specification,
-  } = product;
-  const name = product_name;
+  const navigate = useNavigate();
+  const product = state?.product;
+  const id = product?.product_id;
+  const shop_license = product?.shop_license;
+
+  const [form] = Form.useForm();
   const [reviews, setReviews] = useState([]);
-  const [opinion, setOpinion] = useState("");
-  const [rating, setRating] = useState(0);
-  const [quantityCounter, setQuantityCounter] = useState(1);
-  const Rating = reviews.length
-    ? (
-        reviews.reduce((sum, review) => sum + Number(review.rating), 0) /
-        reviews.length
-      ).toFixed(1)
-    : "No reviews yet";
-  const handleAddQuantity = () => {
-    setQuantityCounter(quantityCounter + 1);
-  };
-  const handleReduceQuantity = () => {
-    if (quantityCounter > 1) {
-      setQuantityCounter(quantityCounter - 1);
-    }
-  };
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (isLoggedIn == false) {
-      alert("Please login to submit review");
-      return;
-    } else {
-      try {
-        const response = await apiPost("/make_review", {
-          product_id: id,
-          shop_license: shop_license,
-          opinion: opinion,
-          rating: rating,
-        });
+  const [quantity, setQuantity] = useState(1);
 
-        if (response.status !== 200) {
-          message.error(
-            response.status === 409
-              ? "You already reviewed this product"
-              : await response.text(),
-          );
-        } else if (response.status == 200) {
-          message.success("Review submitted");
-          setReviews([
-            ...reviews,
-            { name: customerData[0].name, opinion, rating },
-          ]);
-          setOpinion("");
-          setRating(0);
-        }
-      } catch (error) {
-        console.error("Error submitting review:", error);
-      }
-    }
-  };
-
-  const handleAddToCart = async () => {
-    if (isLoggedIn == false) {
-      message.error("Please login to add to cart");
-      return;
-    } else {
-      try {
-        const response = await apiPost("/add_to_cart", {
-          products: [
-            {
-              product_id: id,
-              license: shop_license,
-              quantity: quantityCounter,
-            },
-          ],
-        });
-        if (response.status == 200) {
-          message.success("Product added to cart");
-        } else {
-          message.error(await response.text());
-        }
-      } catch (error) {
-        console.error("Error adding to cart:", error);
-        message.error("Error adding to cart");
-      }
-    }
-  };
   useEffect(() => {
-    const fetchReviews = async () => {
+    setQuantity(1);
+    setReviews([]);
+    if (!id) return undefined;
+    let current = true;
+    const loadReviews = async () => {
       try {
         const response = await apiPost("/show_reviews", {
           product_id: id,
           shop_license,
         });
-
         if (response.status === 200) {
-          const res = await response.json();
-          setReviews(res);
-        } else {
-          console.error("Error fetching reviews");
+          const result = await response.json();
+          if (current) setReviews(result);
         }
       } catch (error) {
-        console.error("Error during fetch reviews:", error);
+        console.error("Error loading reviews:", error);
       }
     };
-    if (id) fetchReviews();
+    loadReviews();
+    return () => {
+      current = false;
+    };
   }, [id, shop_license]);
 
+  const description = useMemo(
+    () => readDescription(product?.description),
+    [product],
+  );
+  const specification = useMemo(
+    () => readSpecification(product?.specification),
+    [product],
+  );
+
   if (!id) return <Navigate to="/" replace />;
+
+  const rating = reviews.length
+    ? reviews.reduce((sum, review) => sum + Number(review.rating), 0) /
+      reviews.length
+    : 0;
+  const inStock = product.availability !== false;
+
+  const handleAddToCart = async () => {
+    if (!isLoggedIn) {
+      message.info("Please log in to add products to your cart");
+      navigate("/login");
+      return;
+    }
+    try {
+      const response = await apiPost("/add_to_cart", {
+        products: [{ product_id: id, license: shop_license, quantity }],
+      });
+      if (response.status === 200) {
+        message.success("Product added to cart");
+      } else {
+        message.error(await response.text());
+      }
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      message.error("Error adding to cart");
+    }
+  };
+
+  const handleReview = async ({ rating: stars, opinion = "" }) => {
+    try {
+      const response = await apiPost("/make_review", {
+        product_id: id,
+        shop_license,
+        opinion,
+        rating: stars,
+      });
+      if (response.status === 200) {
+        message.success("Review submitted");
+        setReviews([
+          ...reviews,
+          { name: customerData[0].name, opinion, rating: stars },
+        ]);
+        form.resetFields();
+      } else {
+        message.error(
+          response.status === 409
+            ? "You already reviewed this product"
+            : await response.text(),
+        );
+      }
+    } catch (error) {
+      console.error("Error submitting review:", error);
+      message.error("Error submitting review");
+    }
+  };
+
   return (
-    <div>
-      <Header />
-      <div className="top-product">
-        <div className="top-left-product">
-          <div className="product-name-top">
-            <h1>{name}</h1>
+    <div className="container page">
+      <div className="product-top">
+        <img
+          className="product-photo"
+          src={imageUrl(product.image)}
+          onError={showNoImage}
+          alt={product.product_name}
+        />
+        <div className="product-info">
+          <p className="muted">{product.brand_name}</p>
+          <h1>{product.product_name}</h1>
+          <div className="product-rating">
+            <Rate disabled allowHalf value={Math.round(rating * 2) / 2} />
+            <span className="muted">
+              {reviews.length
+                ? `${rating.toFixed(1)} from ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`
+                : "No reviews yet"}
+            </span>
           </div>
-          <h2>{brand_name}</h2>
-        </div>
-        <div className="top-middle-product">
-          <img src={imageUrl(image)} onError={showNoImage} alt="" />
-        </div>
-        <div className="top-right-product">
-          <div className="top-right-product-inner">
-            <div className="top-right-product-reviews">
-              <p>Reviews:</p>
-              <p className="second">{Rating}</p>
-            </div>
-            <div className="top-right-product-price">
-              <p>Price:</p>
-              <p className="second">
-                Rs.{discounted_price} {discount && <del>{price}</del>}
-              </p>
-            </div>
-            <div className="top-right-product-quantity">
-              <p>Quantity</p>
-              <div className="product-quantity-counter">
-                <button>
-                  <FiMinus className="icons" onClick={handleReduceQuantity} />
+          <Price product={product} />
+          {!isShopLoggedIn && (
+            <div className="product-buy">
+              <div className="stepper">
+                <button
+                  type="button"
+                  aria-label="Less"
+                  disabled={quantity === 1}
+                  onClick={() => setQuantity(quantity - 1)}
+                >
+                  <FiMinus />
                 </button>
-
-                <p className="second">{quantityCounter}</p>
-                <button>
-                  <GoPlus className="icons" onClick={handleAddQuantity} />
+                <p>{quantity}</p>
+                <button
+                  type="button"
+                  aria-label="More"
+                  onClick={() => setQuantity(quantity + 1)}
+                >
+                  <FiPlus />
                 </button>
               </div>
+              <button
+                type="button"
+                className="btn"
+                disabled={!inStock}
+                onClick={handleAddToCart}
+              >
+                {inStock ? "Add to cart" : "Out of stock"}
+              </button>
             </div>
-            <p className="add-to-cart-product" onClick={handleAddToCart}>
-              ADD TO CART
-            </p>
-          </div>
+          )}
+
+          {description.length > 0 && (
+            <section className="product-text">
+              <h2>About this product</h2>
+              {description.length === 1 ? (
+                <p>{description[0]}</p>
+              ) : (
+                <ul>
+                  {description.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          {specification.length > 0 && (
+            <section className="product-text">
+              <h2>Details</h2>
+              <dl className="product-specs">
+                {specification.map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
         </div>
       </div>
-      <div className="bottom-product">
-        {/* <div className="product-details">
-          <h2>Product Details</h2>
-          <p>{description}</p>
-        </div> */}
 
-        <div className="product-reviews">
-          <h2>REVIEWS</h2>
-          <div className="product-reviews-list">
-            {reviews.map((review, index) => (
-              <div className="actual-reviews" key={index}>
-                <p className="reviewer-rating">Rating: {review.rating}</p>
-                <h3 className="reviewer-name">{review.name}</h3>
-                <p className="reviewer-opinion">{review.opinion}</p>
-                <div className="product-review-report">
-                  <p>Helpful?</p>
-                  <AiOutlineLike className="like-icon" />
-                  <AiOutlineDislike className="dislike-icon" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="add-review">
-          <h1>Add Review</h1>
-          <form className="add-review-form" onSubmit={handleSubmit}>
-            <div className="add-rating">
-              <label className="add-review-label" htmlFor="rating">
-                Rating:
-              </label>
-              <input
-                className="add-review-rating"
-                type="number"
-                id="rating"
-                value={rating}
-                onChange={(e) => setRating(e.target.value)}
-                min="1"
-                max="5"
-                required
-              />
-            </div>
-            <div className="add-opinion">
-              <label className="add-review-label" htmlFor="opinion">
-                Opinion:
-              </label>
-              <input
-                placeholder="Opinion on the product"
-                className="add-review-opinion"
-                type="text"
-                id="opinion"
-                value={opinion}
-                onChange={(e) => setOpinion(e.target.value)}
-              />
-            </div>
-            <button type="submit" className="submit-review-form">
-              Submit
-            </button>
-          </form>
-        </div>
-      </div>
-      {/* <div>
-        <h2>Reviews</h2>
-        <div>
+      <div className="product-reviews">
+        <section>
+          <h2>Reviews</h2>
+          {reviews.length === 0 && (
+            <p className="muted">Nobody has reviewed this product yet.</p>
+          )}
           {reviews.map((review, index) => (
-            <div key={index}>
-              <h3>{review.name}</h3>
-              <p>Phone Number: {review.phone_number}</p>
-              <p>Opinion: {review.opinion}</p>
-              <p>Rating: {review.rating}</p>
-            </div>
+            <article className="review" key={index}>
+              <Rate disabled value={Number(review.rating)} />
+              <h3 className="reviewer-name">{review.name}</h3>
+              <p>{review.opinion}</p>
+            </article>
           ))}
-        </div>
-      </div> */}
+        </section>
 
-      {/* <div className="add_reviews">
-        <form onSubmit={handleSubmit}>
-          <label className="review-input  ">
-            Review:
-            <textarea
-              className=""
-              value={opinion}
-              onChange={(event) => setOpinion(event.target.value)}
-            />
-          </label>
-          <label className="rating-input ">
-            Rating:
-            <input
-              className=""
-              type="text"
-              value={rating}
-              onChange={(event) => setRating(event.target.value)}
-            />
-          </label>
-          <button className="" type="submit">
-            Submit Review
-          </button>
-        </form>
-      </div> */}
-      <Footer />
+        {!isShopLoggedIn && (
+          <section className="card">
+            <h2>Write a review</h2>
+            {isLoggedIn ? (
+              <Form
+                form={form}
+                name="review"
+                layout="vertical"
+                requiredMark={false}
+                onFinish={handleReview}
+              >
+                <Form.Item
+                  name="rating"
+                  label="Rating"
+                  rules={[{ required: true, message: "Choose 1 to 5 stars" }]}
+                >
+                  <Rate />
+                </Form.Item>
+                <Form.Item name="opinion" label="Your opinion">
+                  <Input.TextArea rows={3} maxLength={200} showCount />
+                </Form.Item>
+                <button type="submit" className="btn submit-review-form">
+                  Submit review
+                </button>
+              </Form>
+            ) : (
+              <p>
+                <Link className="text-link" to="/login">
+                  Log in
+                </Link>{" "}
+                to share your opinion.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 };
