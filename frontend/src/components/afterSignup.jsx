@@ -1,20 +1,12 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import AuthCard from "./AuthCard.jsx";
 
-function AfterSignup() {
-  const navigate = useNavigate();
-
-  const handleBack = () => {
-    navigate("/login");
-  };
-  return (
-    <>
-      <button onClick={handleBack}>back</button>
-      <div>
-        <h1>Signup Successful</h1>
-      </div>
-    </>
-  );
-}
+const AfterSignup = () => (
+  <AuthCard title="Account created" text="You can log in now.">
+    <Link className="btn btn-block" to="/login">
+      Log in
+    </Link>
+  </AuthCard>
+);
 
 export default AfterSignup;

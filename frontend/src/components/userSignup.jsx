@@ -1,136 +1,18 @@
-import { PlusOutlined } from "@ant-design/icons";
-import { Button, DatePicker, Form, Input, Select, Upload, message } from "antd";
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { DatePicker, Form, Input, message } from "antd";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { apiPost, withImage } from "../config/api.js";
+import AuthCard from "./AuthCard.jsx";
+import ImageField from "./ImageField.jsx";
 
-const { Option } = Select;
-
-const divisions = [
-  {
-    id: 1,
-    name: "Dhaka",
-    districts: [
-      { id: 1, name: "Dhaka" },
-      { id: 2, name: "Faridpur" },
-      { id: 3, name: "Gazipur" },
-      { id: 4, name: "Gopalganj" },
-      { id: 5, name: "Kishoreganj" },
-      { id: 6, name: "Madaripur" },
-      { id: 7, name: "Manikganj" },
-      { id: 8, name: "Munshiganj" },
-      { id: 9, name: "Narayanganj" },
-      { id: 10, name: "Narsingdi" },
-      { id: 11, name: "Rajbari" },
-      { id: 12, name: "Shariatpur" },
-      { id: 13, name: "Tangail" },
-    ],
-  },
-  {
-    id: 2,
-    name: "Chittagong",
-    districts: [
-      { id: 14, name: "Bandarban" },
-      { id: 15, name: "Brahmanbaria" },
-      { id: 16, name: "Chandpur" },
-      { id: 17, name: "Chittagong" },
-      { id: 18, name: "Comilla" },
-      { id: 19, name: "Cox's Bazar" },
-      { id: 20, name: "Feni" },
-      { id: 21, name: "Khagrachhari" },
-      { id: 22, name: "Lakshmipur" },
-      { id: 23, name: "Noakhali" },
-      { id: 24, name: "Rangamati" },
-    ],
-  },
-  {
-    id: 3,
-    name: "Khulna",
-    districts: [
-      { id: 25, name: "Bagerhat" },
-      { id: 26, name: "Chuadanga" },
-      { id: 27, name: "Jessore" },
-      { id: 28, name: "Jhenaidah" },
-      { id: 29, name: "Khulna" },
-      { id: 30, name: "Kushtia" },
-      { id: 31, name: "Magura" },
-      { id: 32, name: "Meherpur" },
-      { id: 33, name: "Narail" },
-      { id: 34, name: "Satkhira" },
-    ],
-  },
-  {
-    id: 4,
-    name: "Rajshahi",
-    districts: [
-      { id: 35, name: "Bogra" },
-      { id: 36, name: "Joypurhat" },
-      { id: 37, name: "Naogaon" },
-      { id: 38, name: "Natore" },
-      { id: 39, name: "Chapainawabganj" },
-      { id: 40, name: "Pabna" },
-      { id: 41, name: "Rajshahi" },
-      { id: 42, name: "Sirajganj" },
-    ],
-  },
-  {
-    id: 5,
-    name: "Barisal",
-    districts: [
-      { id: 43, name: "Barguna" },
-      { id: 44, name: "Barisal" },
-      { id: 45, name: "Bhola" },
-      { id: 46, name: "Jhalokati" },
-      { id: 47, name: "Patuakhali" },
-      { id: 48, name: "Pirojpur" },
-    ],
-  },
-  {
-    id: 6,
-    name: "Sylhet",
-    districts: [
-      { id: 49, name: "Habiganj" },
-      { id: 50, name: "Moulvibazar" },
-      { id: 51, name: "Sunamganj" },
-      { id: 52, name: "Sylhet" },
-    ],
-  },
-  {
-    id: 7,
-    name: "Rangpur",
-    districts: [
-      { id: 53, name: "Dinajpur" },
-      { id: 54, name: "Gaibandha" },
-      { id: 55, name: "Kurigram" },
-      { id: 56, name: "Lalmonirhat" },
-      { id: 57, name: "Nilphamari" },
-      { id: 58, name: "Panchagarh" },
-      { id: 59, name: "Rangpur" },
-      { id: 60, name: "Thakurgaon" },
-    ],
-  },
-  {
-    id: 8,
-    name: "Mymensingh",
-    districts: [
-      { id: 61, name: "Jamalpur" },
-      { id: 62, name: "Mymensingh" },
-      { id: 63, name: "Netrokona" },
-      { id: 64, name: "Sherpur" },
-    ],
-  },
-];
+const required = (text) => ({ required: true, message: text });
 
 const SignupForm = () => {
   const navigate = useNavigate();
-  const [form] = Form.useForm();
-  const [fileList, setFileList] = useState([]);
-  const [selectedDivision, setSelectedDivision] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const onFinish = async (values) => {
-    // Handle form submission
-    // Save form data and uploaded files
-    // You can perform API call or any other logic to save the data
+    setSaving(true);
     try {
       const response = await apiPost(
         "/customerSignUp",
@@ -142,152 +24,104 @@ const SignupForm = () => {
             birthday: values.dob.format("YYYY-MM-DD"),
             password: values.password,
           },
-          fileList,
+          values.image || [],
         ),
       );
-      // message.success("Signup successful!");
-      if (response.status == 200) {
+      if (response.status === 200) {
+        message.success("Account created. You can log in now.");
         navigate("/login");
-        message.success("Signup successful!");
       } else {
-        message.error(await response.text());
+        message.error(
+          response.status === 409
+            ? "This phone number already has an account"
+            : await response.text(),
+        );
       }
     } catch (error) {
       console.error("Error:", error);
       message.error("Signup failed!");
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const onDivisionChange = (value) => {
-    // Handle division change
-    setSelectedDivision(value);
-    form.setFieldsValue({ district: undefined }); // Reset district field when division changes
-  };
-
-  const onUploadChange = ({ fileList: newFileList }) => {
-    setFileList(newFileList);
-  };
-
-  const normFile = (e) => {
-    if (Array.isArray(e)) {
-      return e;
-    }
-    return e && e.fileList;
-  };
-
-  const uploadProps = {
-    onChange: onUploadChange,
-    fileList,
-    beforeUpload: () => false, // Sent together with the form
   };
 
   return (
-    <Form
-      form={form}
-      name="signup_form"
-      onFinish={onFinish}
-      labelCol={{ span: 8 }}
-      wrapperCol={{ span: 16 }}
+    <AuthCard
+      wide
+      title="Create an account"
+      text="You will log in with your phone number."
     >
-      <Form.Item
-        name="firstName"
-        label="First Name"
-        rules={[{ required: true, message: "Please input your first name!" }]}
+      <Form
+        name="signup_form"
+        layout="vertical"
+        requiredMark="optional"
+        onFinish={onFinish}
       >
-        <Input />
-      </Form.Item>
-      <Form.Item
-        name="lastName"
-        label="Last Name"
-        rules={[{ required: true, message: "Please input your last name!" }]}
-      >
-        <Input />
-      </Form.Item>
-      <Form.Item
-        name="phoneNumber"
-        label="Phone Number"
-        rules={[
-          { required: true, message: "Please input your Phone Number!" },
-          { pattern: /^\d{11}$/, message: "Phone number must be 11 digits" },
-        ]}
-      >
-        <Input />
-      </Form.Item>
-      <Form.Item
-        name="email"
-        label="Email"
-        rules={[
-          { required: true, message: "Please input your email!" },
-          { type: "email", message: "Please enter a valid email address!" },
-        ]}
-      >
-        <Input />
-      </Form.Item>
-      <Form.Item
-        name="dob"
-        label="Date of Birth"
-        rules={[
-          { required: true, message: "Please select your date of birth!" },
-        ]}
-      >
-        <DatePicker />
-      </Form.Item>
-      <Form.Item
-        name="division"
-        label="Division"
-        rules={[{ required: false, message: "Please select your division!" }]}
-      >
-        <Select onChange={onDivisionChange}>
-          {divisions.map((division) => (
-            <Option key={division.id} value={division.name}>
-              {division.name}
-            </Option>
-          ))}
-        </Select>
-      </Form.Item>
-      <Form.Item
-        name="district"
-        label="District"
-        rules={[{ required: false, message: "Please select your district!" }]}
-      >
-        <Select disabled={!selectedDivision}>
-          {selectedDivision &&
-            divisions
-              .find((div) => div.name === selectedDivision)
-              ?.districts.map((district) => (
-                <Option key={district.id} value={district.name}>
-                  {district.name}
-                </Option>
-              ))}
-        </Select>
-      </Form.Item>
-      <Form.Item
-        name="password"
-        label="Password"
-        rules={[{ required: true, message: "Please input your password!" }]}
-      >
-        <Input.Password />
-      </Form.Item>
-      <Form.Item
-        name="image"
-        label="Upload Image"
-        valuePropName="fileList"
-        getValueFromEvent={normFile}
-      >
-        <Upload
-          {...uploadProps}
-          accept=".jpg,.jpeg,.png,.gif,.webp"
-          maxCount={1}
-        >
-          <Button icon={<PlusOutlined />}>Click to Upload</Button>
-        </Upload>
-      </Form.Item>
-      <Form.Item wrapperCol={{ offset: 8, span: 16 }}>
-        <Button type="primary" htmlType="submit">
-          Sign Up
-        </Button>
-      </Form.Item>
-    </Form>
+        <div className="form-grid">
+          <Form.Item
+            name="firstName"
+            label="First name"
+            rules={[required("Enter your first name")]}
+          >
+            <Input autoComplete="given-name" />
+          </Form.Item>
+          <Form.Item
+            name="lastName"
+            label="Last name"
+            rules={[required("Enter your last name")]}
+          >
+            <Input autoComplete="family-name" />
+          </Form.Item>
+          <Form.Item
+            name="phoneNumber"
+            label="Phone number"
+            rules={[
+              required("Enter your phone number"),
+              {
+                pattern: /^\d{11}$/,
+                message: "Phone number must be 11 digits",
+              },
+            ]}
+          >
+            <Input autoComplete="tel" placeholder="01XXXXXXXXX" />
+          </Form.Item>
+          <Form.Item
+            name="email"
+            label="E-mail"
+            rules={[
+              required("Enter your e-mail"),
+              { type: "email", message: "Enter a valid e-mail address" },
+            ]}
+          >
+            <Input autoComplete="email" />
+          </Form.Item>
+          <Form.Item
+            name="dob"
+            label="Date of birth"
+            rules={[required("Choose your date of birth")]}
+          >
+            <DatePicker />
+          </Form.Item>
+          <Form.Item
+            name="password"
+            label="Password"
+            rules={[required("Choose a password")]}
+          >
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
+          <ImageField label="Profile picture" />
+        </div>
+        <button type="submit" className="btn btn-block" disabled={saving}>
+          Create account
+        </button>
+      </Form>
+      <p className="auth-switch">
+        Already have an account?{" "}
+        <Link className="text-link" to="/login">
+          Log in
+        </Link>
+      </p>
+    </AuthCard>
   );
 };
 
