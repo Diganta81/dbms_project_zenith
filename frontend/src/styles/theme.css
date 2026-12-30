@@ -1,0 +1,269 @@
+/* Shared look of every page. Use these colours, sizes and classes instead of
+   new ones, and keep the colours in step with config/theme.js (antd). */
+:root {
+  --primary: #7a2335;
+  --primary-dark: #5e1827;
+  --primary-soft: #f8eef0;
+  --ink: #211a1b;
+  --muted: #6b6062;
+  --line: #e6dfe0;
+  --surface: #f7f4f4;
+  --white: #ffffff;
+  --success: #23714a;
+  --radius: 10px;
+  --gap: 24px;
+  --font: "Figtree Variable", system-ui, sans-serif;
+}
+
+body {
+  background: var(--white);
+  color: var(--ink);
+  font: 16px/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+h1,
+h2,
+h3 {
+  font-weight: 650;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.6rem, 3vw, 2rem);
+}
+h2 {
+  font-size: 1.35rem;
+}
+h3 {
+  font-size: 1.05rem;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #7d7173;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Page structure */
+.container {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 32px);
+}
+.page {
+  padding-top: 40px;
+  padding-bottom: 72px;
+}
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px var(--gap);
+  margin-bottom: 28px;
+}
+.muted {
+  color: var(--muted);
+}
+
+/* Buttons and links that look like buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.btn:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-outline {
+  background: var(--white);
+  color: var(--primary);
+  border-color: var(--line);
+}
+.btn-outline:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+.btn-small {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+.btn-block {
+  width: 100%;
+}
+.text-link {
+  color: var(--primary);
+  font-weight: 600;
+}
+.text-link:hover {
+  text-decoration: underline;
+}
+
+/* White box used for forms, summaries and lists */
+.card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(18px, 3vw, 28px);
+}
+.card > h2 {
+  margin-bottom: 18px;
+}
+
+/* Form with two columns on wide screens */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+.form-grid .wide {
+  grid-column: 1 / -1;
+}
+
+.ant-form .ant-input-number,
+.ant-form .ant-picker {
+  width: 100% !important;
+}
+
+/* Rows of products: cart, orders, checkout */
+.item-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.item-row:first-child {
+  padding-top: 0;
+}
+.item-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.item-row img {
+  width: 84px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.item-row h3 {
+  margin-bottom: 4px;
+}
+.item-row-end {
+  text-align: right;
+}
+
+/* Prices */
+.price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.price strong {
+  font-weight: 650;
+}
+.price del {
+  color: var(--muted);
+  font-size: 0.88em;
+}
+.price span {
+  color: var(--primary);
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+.stepper button:hover:not(:disabled) {
+  color: var(--primary);
+}
+.stepper button:disabled {
+  opacity: 0.35;
+}
+.stepper p {
+  min-width: 28px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 64px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+.empty-state .btn {
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding-top: 28px;
+    padding-bottom: 48px;
+  }
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .item-row {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .item-row img {
+    width: 72px;
+    height: 90px;
+  }
+  .item-row-end {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
