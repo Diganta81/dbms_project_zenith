@@ -1,3 +1,4 @@
+import { message } from "antd";
 import React, { useEffect, useState } from "react";
 import { FiMinus } from "react-icons/fi";
 import { GoPlus } from "react-icons/go";
@@ -12,88 +13,82 @@ const Cart = () => {
   const Navigate = useNavigate();
   const {
     isLoggedIn,
-    setIsLoggedIn,
-    cartProducts,
-    setCartProducts,
     customerData,
-    totalAmount,
     setTotalAmount,
   } = useData();
   const [products, setProducts] = useState([]);
+  const phone_number = customerData[0]?.phone_number;
+
+  const post = (path, body) =>
+    fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ customer_phone: phone_number, ...body }),
+    });
+
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${API_URL}/show_cart`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customer_phone: customerData[0].phone_number,
-        }),
-      });
-      const data = await response.json();
-      setCartProducts(data);
-      setProducts(data);
-      console.log("data:", data);
+      const response = await post("/show_cart");
+      if (response.status === 200) {
+        setProducts(await response.json());
+      } else {
+        message.error(await response.text());
+      }
     } catch (error) {
       console.error("Error loading products", error);
     }
   };
 
   useEffect(() => {
-    fetchProducts();
-  }, [products]);
+    if (phone_number) fetchProducts();
+  }, [phone_number]);
 
-  const loadProducts = async () => {
+  // Save the change, then show what the database now holds.
+  const changeCart = async (path, body) => {
     try {
-      const response = await fetch("https");
+      const response = await post(path, body);
+      if (response.status !== 200) {
+        message.error(await response.text());
+      }
+      await fetchProducts();
     } catch (error) {
-      console.error("Error loading products", error);
+      console.error("Error updating cart", error);
+      message.error("Error updating cart");
     }
   };
 
-  const handleAddProduct = (index) => {
-    const updatedProducts = [...products];
-    updatedProducts[index].quantityCounter++;
-    setProducts(updatedProducts);
+  const changeQuantity = (product, change) => {
+    const quantity = product.quantity + change;
+    if (quantity < 1) return;
+    changeCart("/update_cart", {
+      product_id: product.product_id,
+      license: product.license,
+      quantity,
+    });
   };
 
-  const handleRemoveProduct = (index) => {
-    const updatedProducts = [...products];
-    updatedProducts[index].quantityCounter--;
-    setProducts(updatedProducts);
+  const handleDeleteClick = (product) => {
+    changeCart("/remove_from_cart", {
+      product_id: product.product_id,
+      license: product.license,
+    });
   };
-  console.log("cartProducts", cartProducts);
 
-  const handleRemove = () => {
-    setCartProducts([]);
-    console.log("Removed from cart");
-  };
-  const handleDeleteClick = (index) => {
-    const updatedProducts = [...products];
-    updatedProducts.splice(index, 1);
-    setCartProducts(updatedProducts);
-    setProducts(updatedProducts);
-  };
   const handleCheckout = async () => {
+    if (products.length === 0) {
+      message.error("Your cart is empty");
+      return;
+    }
     try {
-      const response = await fetch(`${API_URL}/checkout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customer_phone: customerData[0].phone_number,
-        }),
-      });
-      const res = await response.json();
+      const response = await post("/checkout");
       if (response.status == 200) {
-        console.log("checkout successful");
-        setTotalAmount(res);
-        setProducts([]);
+        const { total } = await response.json();
+        setTotalAmount(total);
         Navigate("/payment");
       } else {
-        console.error("Checkout failed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during checkout:", error);
@@ -113,8 +108,11 @@ const Cart = () => {
         <div className="shopping-cart">
           <h1>Your cart</h1>
           <div className="shopping-cart-inner">
-            {products.map((product, index) => (
-              <div className="cart-product" key={index}>
+            {products.map((product) => (
+              <div
+                className="cart-product"
+                key={`${product.product_id}-${product.license}`}
+              >
                 <div className="cart-product-left">
                   <div className="cart-product-image">
                     <img src={product.image} alt="" />
@@ -123,22 +121,22 @@ const Cart = () => {
                 <div className="cart-product-middle">
                   <h2 className="items">{product.product_name}</h2>
                   <div className="cart-product-quantity items">
-                    <button>
-                      <FiMinus onClick={() => handleRemoveProduct(index)} />
+                    <button onClick={() => changeQuantity(product, -1)}>
+                      <FiMinus />
                     </button>
 
                     <p>{product.quantity}</p>
-                    <button>
-                      <GoPlus onClick={() => handleAddProduct(index)} />
+                    <button onClick={() => changeQuantity(product, 1)}>
+                      <GoPlus />
                     </button>
                   </div>
                 </div>
                 <div className="cart-product-right">
                   <MdDelete
                     className="items"
-                    onClick={() => handleDeleteClick(index)}
+                    onClick={() => handleDeleteClick(product)}
                   />
-                  <p className="items">${product.price}</p>
+                  <p className="items">Rs.{product.discounted_price}</p>
                 </div>
               </div>
             ))}
