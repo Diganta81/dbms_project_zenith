@@ -7,7 +7,7 @@ var bcrypt = require('bcryptjs');
 const { createToken,requireCustomer,requireShop,requireLogin } = require('./auth');
 const { sendImage,readImage,withImage } = require('./images');
 const { loginLimit } = require('./login_limit');
-const { fail,sendDbError,priceNumber,applyDiscount,validPercent,isCount } = require('./helpers');
+const { fail,sendDbError,priceNumber,applyDiscount,validPercent,isCount,LISTING_COLUMNS } = require('./helpers');
 
 
 
@@ -20,11 +20,6 @@ function db_query(query,params) {
 // Columns that are safe to send to the browser (no password hashes).
 const CUSTOMER_COLUMNS='phone_number,e_mail,gender,birtday,name,balance,image';
 const SHOP_COLUMNS='name,phone_number,e_mail,address,license_no,image';
-
-// What a product list needs: product p, its discount d, and whether the customer
-// has to choose a variant.
-const LISTING_COLUMNS=`p.*,d.*,exists(select 1 from product_variant v
-  where v.product_id=d.product_id and v.shop_license=d.shop_license) as has_variants`;
 
 // [{ key: 'men clothing', value: [{ id, name: parent id, cat: 'tshirts' }] }]
 async function getCategories() {
@@ -638,6 +633,7 @@ app.options('*',cors());
 app.use(morgan('dev'));
 app.get('/uploads/:name',sendImage);
 app.use('/admin',require('./admin'));
+app.use(require('./recommend'));
 app.use(router);
 
 
