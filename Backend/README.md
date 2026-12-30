@@ -26,6 +26,7 @@ Existing database: back it up, then run each file in `migrations/` once, in orde
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/003_fix_orders.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/004_add_profile_images.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/005_stock_photos.sql
+    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/006_admin_dashboard.sql
 
 To change the database later, add a new numbered file to `migrations/` and make
 the same change in `zenith_final.sql`.
@@ -40,6 +41,24 @@ every request that needs a login:
 Protect a new route with `requireCustomer` or `requireShop` from `auth.js`, and
 take the phone or license number from `req.user.id`, not from the request body.
 Changing `JWT_SECRET` logs everyone out.
+
+Admins log in at `/admin/login`. Create one, or change a password, with
+`npm run create-admin -- <username>`. Every other route under `/admin` needs an
+admin. They are in `admin/`.
+
+## Orders and stock
+
+The rules are in the database, so no route can go around them:
+
+- A new row in `payment` turns the cart into an order (`after_payment`). If an
+  item is sold out, the payment is undone too.
+- Change stock only with `change_stock`. It never goes below zero and writes
+  every change to `stock_movement`.
+- Change orders only with `set_order_status`, `cancel_order` and
+  `refund_order`.
+
+`order_table` and `history` hold the orders from before this and are no longer
+used.
 
 ## Images
 

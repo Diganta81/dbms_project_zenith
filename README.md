@@ -21,6 +21,15 @@ much of the work is done by PostgreSQL procedures and triggers.
 - Add products with a photo, change stock and discount, delete products
 - Confirm the orders of customers
 
+**Admins** (http://localhost:5173/admin)
+
+- Overview: revenue, sales per day or month, best sellers, retention
+- Products with several images and variants, CSV import and export
+- Categories and brands
+- Orders: status, courier, cancellations and refunds
+- Inventory: stock, low-stock warnings and a history of every change
+- Customers: purchase history, segments and suspension
+
 ## Built with
 
 | Part     | Tools                                             |
@@ -34,12 +43,14 @@ much of the work is done by PostgreSQL procedures and triggers.
 ```
 Backend/              API
   index.js            all routes
+  admin/              routes of the admin dashboard
   auth.js             login tokens
   images.js           image uploads
   zenith_final.sql    the whole database, for a new installation
   migrations/         changes for a database that already exists
 frontend/             website
-  src/components/     pages and their parts
+  src/components/     pages of the shop and their parts
+  src/admin/          pages of the admin dashboard
   src/config/         API calls, colours and price formats
   src/styles/         styles (theme.css is shared by every page)
 ```
@@ -87,6 +98,15 @@ npm run dev
 ```
 
 Open http://localhost:5173.
+
+**4. Create an admin**
+
+```
+cd Backend
+npm run create-admin -- <username>
+```
+
+It asks for a password. Then log in at http://localhost:5173/admin.
 
 ## Working on the project
 
