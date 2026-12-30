@@ -6,7 +6,8 @@ frontend is on the `master` branch.
 ## Setup
 
 1. `npm install`
-2. Copy `.env.example` to `.env` and fill in your database password.
+2. Copy `.env.example` to `.env`. Fill in your database password and a
+   `JWT_SECRET` (the command to create one is in the file). Never commit `.env`.
 3. Prepare the database (see below).
 4. `npm start` (the API runs on http://localhost:3000)
 
@@ -22,6 +23,23 @@ Existing database: back it up, then run each file in `migrations/` once, in orde
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/001_fix_signup.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/002_generate_ids.sql
     psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/003_fix_orders.sql
+    psql -U postgres -d Test -v ON_ERROR_STOP=1 -f migrations/004_add_profile_images.sql
 
 To change the database later, add a new numbered file to `migrations/` and make
 the same change in `zenith_final.sql`.
+
+## Login
+
+`/customerlogin` and `/shoplogin` return `{ token, user }`. Send the token with
+every request that needs a login:
+
+    Authorization: Bearer <token>
+
+Protect a new route with `requireCustomer` or `requireShop` from `auth.js`, and
+take the phone or license number from `req.user.id`, not from the request body.
+Changing `JWT_SECRET` logs everyone out.
+
+## Images
+
+Uploaded images are stored in `uploads/`, which is not in git. Back it up
+together with the database.
