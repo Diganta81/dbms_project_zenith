@@ -2,27 +2,15 @@ const db = require('./database');
 const morgan=require('morgan');
 const express=require('express');
 const router=require('express-promise-router')();
-const exp = require('express');
 const cors=require('cors');
-const bodyParser = require('body-parser');
-const { as } = require('pg-promise');
 var bcrypt = require('bcryptjs');
-const { v4: uuidv4, validate: uuidValidate, parse: uuidParse } = require('uuid');
 
 
 
 router.use(express.urlencoded({ extended: true }));
 
-async function db_query(query,params) {
-    let res=await db.query(query,params)
-    .then((result) => {
-       console.log(":Checking result in db_quesry");
-       //console.log( result);
-       return result;
-    });
-    console.log("Checkiing response");
-    //console.log(res);
-    return res;
+function db_query(query,params) {
+    return db.query(query,params);
 }
 
 // Columns that are safe to send to the browser (no password hashes).
@@ -74,8 +62,6 @@ router.get('/products',async(req,res)=>{
   const query="SELECT * FROM product";
   const params=[];
   const result=await db_query(query,params);
-  console.log("we are here");
-  console.log(result);
   res.status(200).json(result);
 });
 
@@ -119,7 +105,6 @@ router.post('/customerinfo',async(req,res)=>{
       const values=[phone_number];
       try{
         const result=await db_query(query,values);
-        console.log(result);
         res.status(200).send('Row added successfully!');
       }
       catch(error){
@@ -233,12 +218,10 @@ router.post('/shop/add_product', async (req, res) => {
 
 router.post('/shop_show_products',async(req,res)=>{
   const {license_No}=req.body;
-  console.log(license_No);
   const query="select d.discount,d.availability,p.product_name,p.brand_name,p.price,p.id,p.image from (select * from shop  where license_no=$1) s join discount d on s.license_no=d.shop_license join product p on d.product_id=p.id";
   const values = [license_No];
   try{
     const result=await db_query(query,values);
-    console.log('Row deleted successfully:', result);
     res.status(200).send(result);
   }
   catch(error){
@@ -259,7 +242,6 @@ router.post('/shop/signout', async (req, res) => {
   try {
     const result = await db.query(deleteQuery, values);
     const res=await db.query(deleteQuery2,values);
-    console.log('Row deleted successfully:', result);
     res.status(200).send('Row deleted successfully!');
   } catch (error) {
     console.error('Error deleting row:', error);
@@ -319,7 +301,6 @@ router.post('/product_info',async(req,res)=>{
   const params=[product_id,shop_license];
   try {
     const result = await db.query(query, params);
-    console.log('Row deleted successfully:', result);
     res.status(200).send('Row deleted successfully!');
   } catch (error) {
     console.error('Error deleting row:', error);
@@ -346,20 +327,15 @@ router.post('/order',async(req,res)=>{
   try {
     const query="Insert into cart_customer (customer_phone,id) values($1,$2)";
     let cart_id_num=await db.query("select count_cust()",[]);
-    console.log(cart_id_num);
     cart_id_num=cart_id_num[0].count_cust;
-    console.log(cart_id_num);
     const params=[customer_phone,cart_id_num];
     const result = await db.query(query, params);
-    console.log('Row inserted successfully:', result);
     let pro=[];
     for(let product of products){
       const values=[cart_id_num,product.product_id,product.license,product.quantity];
-      console.log(product.product_id);
       const query="insert into cart_product (id,product_id,license,quantity) values($1,$2,$3,$4)";
       try{
         const result=await db.query(query,values);
-        console.log('Row inserted successfully:', result);
       }catch(error){
         pro.push(product.product_id);
         console.error('Error inserting row:', error);
@@ -399,7 +375,6 @@ router.post('/show_reviews',async(req,res)=>{
   const query="select c.name,r.opinion,r.rating from product_review r join customer c on c.phone_number=r.customer_phone where product_id=$1 and shop_license=$2";
   try {
     const result = await db.query(query, values);
-    console.log(result);
     res.status(200).send(result);
   } catch (error) {
     console.error('Error deleting row:', error);
@@ -414,7 +389,6 @@ router.post('/show_orders',async(req,res)=>{
   const qu='select o.id,o.product_id,o.quantity,o.license,o.time,p.product_name,p.brand_name,p.price,p.image from order_table o join product p on o.product_id=p.id where license=$1';
   try {
     const result = await db.query(qu, values);
-    console.log(result);
     res.status(200).send(result);
   } catch (error) {
     console.error('Error showing orders', error);
@@ -548,7 +522,6 @@ router.post('/show_order_history',async(req,res)=>{
   const val=[customer_phone];
   try{
     const result=await db.query(query,val);
-    console.log(result);
     res.status(200).send(result);
   }catch(error){
     console.error('Error showing history', error);
@@ -562,7 +535,6 @@ router.post('/show_payment_history',async(req,res)=>{
   const val=[customer_phone];
   try{
     const result=await db.query(query,val);
-    console.log(result);
     res.status(200).send(result);
   }catch(error){
     console.error('Error showing history', error);
@@ -578,8 +550,6 @@ app.use(cors());
 app.options('*',cors());
 app.use(morgan('dev'));
 app.use(router);
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json());
 
 
 const PORT=process.env.PORT || 3000;
