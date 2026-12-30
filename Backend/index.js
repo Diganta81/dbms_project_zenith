@@ -38,6 +38,26 @@ function sendDbError(res,error,text) {
   return res.status(500).send(text);
 }
 
+// "Rs.1199" -> 1199
+function priceNumber(price) {
+  const match=String(price ?? '').match(/\d+(\.\d+)?/);
+  return match ? Number(match[0]) : NaN;
+}
+
+// The shop form sends a percentage; the table stores it as "(48% OFF)"
+// together with the price after the discount.
+function applyDiscount(price,percent) {
+  return {
+    discount: percent>0 ? `(${percent}% OFF)` : '',
+    discounted_price: String(Math.floor(price*(100-percent)/100)),
+  };
+}
+
+function validPercent(discount) {
+  const percent=Number(discount);
+  return percent>=0 && percent<100;
+}
+
 router.get('/products',async(req,res)=>{
   const query="SELECT * FROM product";
   const params=[];
@@ -130,31 +150,35 @@ router.post('/customerlogin', async (req, res) => {
 
 
 router.post('/shop/product_update', async (req, res) => {
-  //const temp=(req.body);
   const { product_id,license_no,availability,discount } = req.body;
-
-  // Update the row in the database
-  let updateQuery = "";
-  const values = [product_id,license_no,availability,discount];
+  const isEmpty=(value)=>value===undefined || value===null || value==='';
+  if(isEmpty(availability) && isEmpty(discount)){
+    return res.status(400).send('Nothing to be updated');
+  }
+  if(!isEmpty(discount) && !validPercent(discount)){
+    return res.status(400).send('Discount must be a percentage from 0 to 99.');
+  }
   try {
-    if(availability=="" && discount==""){
-      res.status(300).send('Nothing to be updated');
+    const found=await db.oneOrNone(
+      'select p.price from discount d join product p on p.id=d.product_id where d.product_id=$1 and d.shop_license=$2',
+      [product_id,license_no]);
+    if(!found){
+      return res.status(404).send('Product not found in this shop.');
     }
-    else if(availability==""){
-      updateQuery = 'UPDATE discount SET discount = $4 WHERE shop_license = $2 and product_id=$1';
-    }
-    else if(discount==""){
-      updateQuery = 'UPDATE discount SET availability = $3 WHERE shop_license = $2 and product_id=$1';
-    }
-    else{
-      updateQuery = 'UPDATE discount SET availability=$3,discount = $4 WHERE shop_license = $2 and product_id=$1';
-    }
-    const result = await db.query(updateQuery, values);
-    console.log('Row updated successfully:', result);
+    await db.tx(async (t)=>{
+      if(!isEmpty(availability)){
+        await t.none('UPDATE discount SET availability=$3 WHERE product_id=$1 and shop_license=$2',
+          [product_id,license_no,String(availability)]);
+      }
+      if(!isEmpty(discount)){
+        const d=applyDiscount(priceNumber(found.price),Number(discount));
+        await t.none('UPDATE discount SET discount=$3,discounted_price=$4 WHERE product_id=$1 and shop_license=$2',
+          [product_id,license_no,d.discount,d.discounted_price]);
+      }
+    });
     res.status(200).send('Row updated successfully!');
   } catch (error) {
-    console.error('Error updating row:', error);
-    res.status(500).send('Error updating row to the database.');
+    sendDbError(res,error,'Error updating row to the database.');
   }
 });
 
@@ -201,27 +225,27 @@ router.get('/shop/add_product_page',async (req,res)=>{
 });
 
 router.post('/shop/add_product', async (req, res) => {
-  //const temp=(req.body);
-  const { product_name,brand_name,price,availability,category,discount,license_no,cat_id } = req.body;
-
-  // Update the row in the database
-  const updateQuery = 'INSERT INTO product (product_name,brand_name,id,price) VALUES ($1,$2,$3,$4)';
-  let id=await db.query("select count_product()",[]);
-  const values = [product_name,brand_name,id,price];
+  const { product_name,brand_name,price,availability,discount,license_no,sub_id } = req.body;
+  const amount=priceNumber(price);
+  const percent=discount || 0;
+  if(!product_name || !license_no || !sub_id || !(amount>0) || !validPercent(percent)){
+    return res.status(400).send('Product name, shop, subcategory, price and a discount from 0 to 99 are required.');
+  }
+  const d=applyDiscount(amount,Number(percent));
   try{
-    db.query(updateQuery, values).then((result) => {
-      const uquery='INSERT INTO DISCOUNT (product_id,shop_license,availability,discount) VALUES ($1,$2,$3,$4)';
-      const uvalues=[id,license_no,availability,discount];
-      return db.query(uquery,uvalues);
-    }).then((result) => {
-      const uquery1="insert into product_category (s_id,product_id) values((select sub_id from category where sub_category=$1 and category=$3),$2) "
-      const uvalues1=[category,id,cat_id];
-      return db.query(uquery1,uvalues1);
-    })
+    const product_id=await db.tx(async (t)=>{
+      const { id }=await t.one('select count_product() as id');
+      await t.none('INSERT INTO product (product_name,brand_name,id,price) VALUES ($1,$2,$3,$4)',
+        [product_name,brand_name,String(id),`Rs.${amount}`]);
+      await t.none('INSERT INTO discount (product_id,shop_license,availability,discount,discounted_price) VALUES ($1,$2,$3,$4,$5)',
+        [String(id),license_no,String(availability || 'true'),d.discount,d.discounted_price]);
+      await t.none('INSERT INTO product_category (s_id,product_id) VALUES ($1,$2)',[sub_id,String(id)]);
+      return String(id);
+    });
+    res.status(200).send({ product_id });
   }
   catch(error) {
-    console.error('Error updating row:', error);
-    res.status(500).send('Error updating row to the database.');
+    sendDbError(res,error,'Error adding product to the database.');
   }
 });
 
