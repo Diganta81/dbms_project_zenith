@@ -1,0 +1,29 @@
+/* Login and sign-up pages: one centred card. */
+.auth-page {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100%;
+  padding: 48px 16px 72px;
+  background: var(--surface);
+}
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+}
+.auth-card.is-wide {
+  max-width: 720px;
+}
+.auth-card h1 {
+  margin-bottom: 6px;
+}
+.auth-card > .muted {
+  margin-bottom: 24px;
+}
+.auth-card .ant-segmented {
+  margin: 14px 0 24px;
+}
+.auth-switch {
+  margin-top: 20px;
+  text-align: center;
+}

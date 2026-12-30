@@ -1,0 +1,156 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useData } from "./Datacontext.jsx";
+
+import "../styles/shopLogin.css";
+import { apiPost } from "../config/api.js";
+import { message } from "antd";
+function ShopLogin() {
+  const { startSession } = useData();
+  const [formData, setFormData] = useState({ license_no: "", password: "" });
+  const [signupData, setSignupData] = useState({
+    name: "",
+    license_no: "",
+    phone_number: "",
+    password: "",
+  });
+  const navigate = useNavigate();
+  const handleSignupChange = (e) => {
+    const { id, value } = e.target;
+    setSignupData((prevData) => ({
+      ...prevData,
+      [id]: value,
+    }));
+  };
+  const handleChange = (e) => {
+    const { id, value } = e.target;
+    setFormData((prevData) => ({
+      ...prevData,
+      [id]: value,
+    }));
+  };
+  const handleSignup = async (e) => {
+    e.preventDefault();
+
+    try {
+      const response = await apiPost("/shopSignup", signupData);
+      if (response.status == 200) {
+        startSession("shop", await response.json());
+        navigate("/shopProfile");
+      } else {
+        message.error(await response.text());
+      }
+    } catch (error) {
+      console.error("Error during signup:", error);
+    }
+  };
+  const handleBackButton = () => {
+    navigate("/");
+  };
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    console.log("here");
+
+    try {
+      const response = await apiPost("/shopLogin", formData);
+      if (response.status == 200) {
+        startSession("shop", await response.json());
+        // Redirect to a new page upon successful login
+        navigate("/shopProfile");
+      } else {
+        // Handle unsuccessful login (show error message, etc.)
+        message.error(await response.text());
+      }
+    } catch (error) {
+      console.error("Error during login:");
+    }
+  };
+
+  return (
+    <div className="shop-form">
+      <div className="main">
+        <input type="checkbox" id="chk" aria-hidden="true" />
+        <div className="shop-signup">
+          <form className="signup-form" onSubmit={handleSignup}>
+            <label htmlFor="chk" aria-hidden="true">
+              Sign up
+            </label>
+            <input
+              className="input"
+              type="text"
+              name="txt"
+              id="name"
+              placeholder="Name"
+              required
+              value={signupData.name}
+              onChange={handleSignupChange}
+            />
+            <input
+              className="input"
+              type="text"
+              name="txt"
+              id="license_no"
+              placeholder="License NO"
+              required
+              value={signupData.license_no}
+              onChange={handleSignupChange}
+            />
+            <input
+              className="input"
+              type="text"
+              name="phone_number"
+              id="phone_number"
+              placeholder="Phone Number"
+              required
+              value={signupData.phone_number}
+              onChange={handleSignupChange}
+            />
+            <input
+              className="input"
+              type="password"
+              name="password"
+              id="password"
+              placeholder="Password"
+              required
+              value={signupData.password}
+              onChange={handleSignupChange}
+            />
+            <button className="button" type="submit">
+              Sign up
+            </button>
+          </form>
+        </div>
+        <div className="shop-login">
+          <form onSubmit={handleLogin}>
+            <label htmlFor="chk" aria-hidden="true">
+              Login
+            </label>
+            <input
+              className="input"
+              type="text"
+              name="license_no"
+              id="license_no"
+              placeholder="License NO"
+              value={formData.license_no}
+              onChange={handleChange}
+            />
+            <input
+              className="input"
+              type="password"
+              name="password"
+              id="password"
+              placeholder="Password"
+              value={formData.password}
+              onChange={handleChange}
+            />
+            <button className="button" id="shop-login-button" type="submit">
+              Login
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ShopLogin;

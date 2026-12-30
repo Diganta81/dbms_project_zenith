@@ -1,0 +1,59 @@
+/* Cart and checkout: content left, summary right. */
+.with-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 28px;
+  align-items: start;
+}
+.summary {
+  position: sticky;
+  top: 96px;
+  background: var(--surface);
+  border-color: var(--surface);
+}
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  font-variant-numeric: tabular-nums;
+}
+.summary-total {
+  margin: 10px 0 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.summary .item-row {
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 0.93rem;
+}
+.summary .item-row img {
+  width: 52px;
+  height: 64px;
+}
+.summary .item-row h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: inherit;
+  font-weight: 500;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.cart-product-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+@media (max-width: 960px) {
+  .with-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    position: static;
+  }
+}

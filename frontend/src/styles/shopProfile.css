@@ -1,0 +1,67 @@
+.shop-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.shop-head .ant-avatar {
+  flex: none;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.shop-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.shop-tools .ant-input-affix-wrapper {
+  flex: 1 1 220px;
+}
+.shop-tools .ant-select {
+  flex: 0 1 200px;
+}
+.shop-product-card .product-card-image {
+  aspect-ratio: 1;
+}
+.shop-product-actions {
+  display: flex;
+  gap: 8px;
+}
+.shop-product-actions .btn {
+  flex: 1;
+}
+.stock-label {
+  position: absolute;
+  inset: 10px auto auto 10px;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 0.85rem;
+}
+.shop-pages {
+  display: flex;
+  justify-content: center;
+  margin-top: 36px;
+}
+.shop-order {
+  grid-template-columns: auto 84px minmax(0, 1fr) auto;
+  cursor: pointer;
+}
+.orders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+@media (max-width: 640px) {
+  .shop-order {
+    grid-template-columns: auto 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .shop-order .item-row-end {
+    grid-column: 3;
+  }
+}
