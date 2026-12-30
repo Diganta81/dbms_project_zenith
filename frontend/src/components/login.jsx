@@ -5,7 +5,7 @@ import { useData } from "./Datacontext.jsx";
 
 import "../styles/login.css";
 import { API_URL } from "../config/config.js";
-function login() {
+function Login() {
   const {
     customerData,
     setCustomerData,
@@ -57,17 +57,13 @@ function login() {
         },
         body: JSON.stringify(formData),
       });
-      const customer_data = await response.json();
-      console.log("Here");
-      console.log("phone number", customer_data[0].phone_number);
-
       if (response.status == 200) {
+        const customer_data = await response.json();
         // Redirect to a new page upon successful login
         console.log("login successful");
         setIsLoggedIn(true);
         message.success("Login successful");
 
-        console.log("customer_data", customer_data);
         setCustomerData(customer_data);
         navigate("/");
       } else {
@@ -113,10 +109,8 @@ function login() {
         },
         body: JSON.stringify(shopLogin),
       });
-      const data = await response.json();
-      console.log("data", data[0]);
-      // console.log(data);
       if (response.status == 200) {
+        const data = await response.json();
         console.log("login successful");
         message.success("Login successful");
         // Redirect to a new page upon successful login
@@ -169,7 +163,7 @@ function login() {
               placeholder="User name"
               id="name"
               value={signupData.name}
-              required=""
+              required
               onChange={handleChangeSignUp}
             />
             <input
@@ -179,7 +173,7 @@ function login() {
               placeholder="Phone Number"
               id="phone_number"
               value={signupData.phone_number}
-              required=""
+              required
               onChange={handleChangeSignUp}
             />
             <input
@@ -189,7 +183,7 @@ function login() {
               placeholder="Password"
               id="password"
               value={signupData.password}
-              required=""
+              required
               onChange={handleChangeSignUp}
             />
             <button className="button" type="submit">
@@ -207,7 +201,7 @@ function login() {
               placeholder="License No"
               id="license_no"
               value={shopLogin.license_no}
-              required=""
+              required
               onChange={handleChangeShopLogin}
             />
             <input
@@ -217,7 +211,7 @@ function login() {
               placeholder="Password"
               id="password"
               value={shopLogin.password}
-              required=""
+              required
               onChange={handleChangeShopLogin}
             />
             <button className="button" type="submit">
@@ -270,4 +264,4 @@ function login() {
   );
 }
 
-export default login;
+export default Login;

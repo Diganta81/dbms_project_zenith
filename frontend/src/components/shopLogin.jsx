@@ -4,7 +4,8 @@ import { useData } from "./Datacontext.jsx";
 
 import "../styles/shopLogin.css";
 import { API_URL } from "../config/config.js";
-function login() {
+import { message } from "antd";
+function ShopLogin() {
   const { shopData, setShopData, isShopLoggedIn, setIsShopLoggedIn } =
     useData();
   const [formData, setFormData] = useState({ license_no: "", password: "" });
@@ -40,14 +41,13 @@ function login() {
         },
         body: JSON.stringify(signupData),
       });
-      console.log("response", response_json);
-      data = response_json[0];
       if (response.status == 200) {
-        console.log("signup successful");
+        const data = await response.json();
         setShopData(data[0]);
+        setIsShopLoggedIn(true);
         navigate("/shopProfile");
       } else {
-        console.error("Signup failed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during signup:", error);
@@ -68,18 +68,15 @@ function login() {
         },
         body: JSON.stringify(formData),
       });
-      const data = await response.json();
-      console.log("data", data[0]);
-      // console.log(data);
       if (response.status == 200) {
-        console.log("login successful");
+        const data = await response.json();
         // Redirect to a new page upon successful login
         setShopData(data[0]);
         setIsShopLoggedIn(true);
         navigate("/shopProfile");
       } else {
         // Handle unsuccessful login (show error message, etc.)
-        console.error("Login failed");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error during login:");
@@ -101,7 +98,7 @@ function login() {
               name="txt"
               id="name"
               placeholder="Name"
-              required=""
+              required
               value={signupData.name}
               onChange={handleSignupChange}
             />
@@ -111,7 +108,7 @@ function login() {
               name="txt"
               id="license_no"
               placeholder="License NO"
-              required=""
+              required
               value={signupData.license_no}
               onChange={handleSignupChange}
             />
@@ -121,7 +118,7 @@ function login() {
               name="phone_number"
               id="phone_number"
               placeholder="Phone Number"
-              required=""
+              required
               value={signupData.phone_number}
               onChange={handleSignupChange}
             />
@@ -131,7 +128,7 @@ function login() {
               name="password"
               id="password"
               placeholder="Password"
-              required=""
+              required
               value={signupData.password}
               onChange={handleSignupChange}
             />
@@ -173,4 +170,4 @@ function login() {
   );
 }
 
-export default login;
+export default ShopLogin;

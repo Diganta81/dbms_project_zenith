@@ -1,8 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
-function afterSignup() {
-  navigate = useNavigate();
+function AfterSignup() {
+  const navigate = useNavigate();
 
   const handleBack = () => {
     navigate("/login");
@@ -17,4 +17,4 @@ function afterSignup() {
   );
 }
 
-export default afterSignup;
+export default AfterSignup;
