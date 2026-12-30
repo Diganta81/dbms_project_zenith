@@ -1,33 +1,25 @@
-.product-display-outer {
-  background-color: #f4eee5;
-}
-.product-display {
+.product-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
-
-  align-items: center;
-  justify-content: center;
+  gap: 12px;
 }
-.product-display-top {
-  padding: 0 7rem 0 7rem;
+.product-filters .ant-select {
+  width: 200px;
 }
-.filter-search-result {
-  display: inline-block;
-  width: 6rem;
+.page-title h1::first-letter {
+  text-transform: uppercase;
+}
+.show-more {
   display: flex;
-  padding: 4px 8px 4px 8px;
   justify-content: center;
-  align-items: center;
-  border: 1px solid black;
+  margin-top: 44px;
 }
-.back-button-2 {
-  background-color: rgb(151, 148, 148);
-  color: rgb(48, 47, 47);
+@media (max-width: 560px) {
+  .product-filters {
+    width: 100%;
+  }
+  .product-filters .ant-select {
+    flex: 1;
+    width: 0;
+  }
 }
-.back-button-2:hover {
-  background-color: rgb(48, 47, 47);
-  color: #f4eee5;
-}
-
-/* Add any additional styling for the product display page as needed */

@@ -1,26 +1,18 @@
-// ProductCard.jsx
-import { Image, message } from "antd";
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "../styles/productCard.css";
-import { useData } from "./Datacontext";
-import { NO_IMAGE, imageUrl } from "../config/config.js";
+import { message } from "antd";
+import { Link, useNavigate } from "react-router-dom";
 import { apiPost } from "../config/api.js";
-const ProductCard = ({ product }) => {
-  const { isLoggedIn, setClickedProduct } = useData();
-  const { product_name, price, image } = product;
-  const name = product_name;
-  const navigate = useNavigate();
-  const [isHovered, setIsHovered] = useState(false);
+import { imageUrl, showNoImage } from "../config/config.js";
+import { useData } from "./Datacontext.jsx";
+import Price from "./Price.jsx";
 
-  const handleCardClick = () => {
-    setClickedProduct(product);
-    navigate("/productDetails", { state: { product } });
-  };
+const ProductCard = ({ product }) => {
+  const { isLoggedIn, isShopLoggedIn } = useData();
+  const navigate = useNavigate();
 
   const handleAddToCart = async () => {
     if (!isLoggedIn) {
-      message.error("Please login to add to cart");
+      message.info("Please log in to add products to your cart");
+      navigate("/login");
       return;
     }
     try {
@@ -43,39 +35,43 @@ const ProductCard = ({ product }) => {
       message.error("Error adding to cart");
     }
   };
-  function truncateText(text, maxLength) {
-    if (text.length > maxLength) {
-      return text.substring(0, maxLength) + "...";
-    }
-    return text;
-  }
-  const handleHoverEnter = () => {
-    setIsHovered(true);
-  };
-  const handleHoverLeave = () => {
-    setIsHovered(false);
-  };
 
   return (
-    <div className="product-card">
-      <div
+    <article className="product-card">
+      <Link
         className="product-card-image"
-        onMouseEnter={handleHoverEnter}
-        onMouseLeave={handleHoverLeave}
+        to="/productDetails"
+        state={{ product }}
+        tabIndex={-1}
+        aria-hidden="true"
       >
-        {/* <img src={image} alt="" /> */}
-        <Image width={280} src={imageUrl(image)} fallback={NO_IMAGE} />
-        {isHovered && (
-          <div className="add-to-cart" onClick={handleAddToCart}>
-            Add to Cart
-          </div>
-        )}
-      </div>
-      <div className="product-card-details" onClick={handleCardClick}>
-        <h1>{truncateText(name, 25)}</h1>
-        <h3>{price}</h3>
-      </div>
-    </div>
+        <img
+          src={imageUrl(product.image)}
+          onError={showNoImage}
+          alt=""
+          loading="lazy"
+        />
+      </Link>
+      <Link
+        className="product-card-details"
+        to="/productDetails"
+        state={{ product }}
+      >
+        <p className="product-card-brand">{product.brand_name}</p>
+        <h3>{product.product_name}</h3>
+        <Price product={product} />
+      </Link>
+      {!isShopLoggedIn && (
+        <button
+          type="button"
+          className="btn btn-outline btn-small add-to-cart"
+          disabled={product.availability === false}
+          onClick={handleAddToCart}
+        >
+          {product.availability === false ? "Out of stock" : "Add to cart"}
+        </button>
+      )}
+    </article>
   );
 };
 
