@@ -1,49 +1,56 @@
 // ProductCard.jsx
-import { Image } from "antd";
+import { Image, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/productCard.css";
 import { useData } from "./Datacontext";
 import { API_URL } from "../config/config.js";
 const ProductCard = ({ product }) => {
-  const cartData = async () => {
-    const response = await fetch(`${API_URL}/cart`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        product,
-      }),
-    });
-  };
   const {
     isLoggedIn,
-    setIsLoggedIn,
-    cartProducts,
-    setCartProducts,
-    clickedProduct,
+    customerData,
     setClickedProduct,
   } = useData();
-  console.log("product", product);
   const { product_name, price, image } = product;
   const name = product_name;
-  const ratings = 4.5;
-  const description = "This is a car";
   const navigate = useNavigate();
   const [isHovered, setIsHovered] = useState(false);
 
   const handleCardClick = () => {
-    console.log("product", product);
     setClickedProduct(product);
     navigate("/productDetails");
   };
 
-  const handleAddToCart = () => {
-    if (isLoggedIn == false) {
-      alert("Please login to add to cart");
-    } else {
-      setCartProducts([...cartProducts, product]);
+  const handleAddToCart = async () => {
+    if (!isLoggedIn) {
+      message.error("Please login to add to cart");
+      return;
+    }
+    try {
+      const response = await fetch(`${API_URL}/add_to_cart`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          customer_phone: customerData[0].phone_number,
+          products: [
+            {
+              product_id: product.product_id,
+              license: product.shop_license,
+              quantity: 1,
+            },
+          ],
+        }),
+      });
+      if (response.status === 200) {
+        message.success("Product added to cart");
+      } else {
+        message.error(await response.text());
+      }
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      message.error("Error adding to cart");
     }
   };
   function truncateText(text, maxLength) {
@@ -54,11 +61,9 @@ const ProductCard = ({ product }) => {
   }
   const handleHoverEnter = () => {
     setIsHovered(true);
-    console.log("Hovered");
   };
   const handleHoverLeave = () => {
     setIsHovered(false);
-    console.log("Not hovered");
   };
 
   return (
