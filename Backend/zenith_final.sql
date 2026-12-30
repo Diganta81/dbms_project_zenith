@@ -20586,9 +20586,17 @@ DROP FUNCTION IF EXISTS "public"."after_payment"();
 CREATE OR REPLACE FUNCTION "public"."after_payment"()
   RETURNS "pg_catalog"."trigger" AS $BODY$
 BEGIN
-    INSERT INTO order_table
-    VALUES (OLD.id,OLD.product_id,OLD.quantity,OLD.license,'confirmed',NULL);
-    RETURN OLD;
+    INSERT INTO order_table (id, product_id, quantity, license, order_status)
+    SELECT cp.id, cp.product_id, cp.quantity, cp.license, 'confirmed'
+    FROM cart_product cp
+    JOIN cart_customer cc ON cc.id = cp.id
+    WHERE cc.customer_phone = NEW.c_phone
+    ON CONFLICT (id, product_id, license)
+    DO UPDATE SET quantity = order_table.quantity + EXCLUDED.quantity, time = CURRENT_TIMESTAMP;
+
+    DELETE FROM cart_product
+    WHERE id IN (SELECT id FROM cart_customer WHERE customer_phone = NEW.c_phone);
+    RETURN NEW;
 END;
 $BODY$
   LANGUAGE plpgsql VOLATILE
@@ -20614,18 +20622,18 @@ $BODY$
 DROP PROCEDURE IF EXISTS "public"."balance_deduct"("amount" numeric, "id1" int4);
 CREATE OR REPLACE PROCEDURE "public"."balance_deduct"("amount" numeric, "id1" int4)
  AS $BODY$
-DECLARE
-    current_balance NUMERIC;
 BEGIN
-    SELECT balance INTO current_balance FROM customer WHERE phone_number =(SELECT customer_phone FROM cart_customer WHERE cart_customer.id = id1);
-    
-    -- Check if the amount is greater than the current balance
-    IF amount > current_balance THEN
-        -- Raise an exception if the amount is greater than the balance
+    IF amount IS NULL OR amount <= 0 THEN
+        RAISE EXCEPTION 'Cart is empty';
+    END IF;
+
+    -- One statement, so two orders at once cannot spend the same balance.
+    UPDATE customer SET balance = balance - amount
+    WHERE phone_number = (SELECT customer_phone FROM cart_customer WHERE cart_customer.id = id1)
+        AND balance >= amount;
+
+    IF NOT FOUND THEN
         RAISE EXCEPTION 'Insufficient balance';
-    ELSE
-        -- Deduct the amount from the balance
-        UPDATE customer SET balance = balance - amount WHERE phone_number =(SELECT customer_phone FROM cart_customer WHERE cart_customer.id = id1);
     END IF;
 END;
 $BODY$
@@ -20746,14 +20754,15 @@ CREATE OR REPLACE FUNCTION "public"."cust_price_sum"("customer_phone1" varchar)
 DECLARE
     price_sum NUMERIC;
 BEGIN
-    SELECT SUM(CAST(discount.discounted_price AS NUMERIC)* CAST(cart_product.quantity AS NUMERIC))
+    SELECT SUM(CAST(discount.discounted_price AS NUMERIC) * cart_product.quantity)
     INTO price_sum
     FROM cart_product
     JOIN discount ON cart_product.product_id = discount.product_id
+        AND cart_product.license = discount.shop_license
     JOIN cart_customer ON cart_product.id = cart_customer.id
     WHERE cart_customer.customer_phone = customer_phone1;
-    
-    RETURN price_sum;
+
+    RETURN COALESCE(price_sum, 0);
 END;
 $BODY$
   LANGUAGE plpgsql VOLATILE
@@ -20986,9 +20995,6 @@ ALTER TABLE "public"."cart_customer" ADD CONSTRAINT "cart_customer_pkey" PRIMARY
 -- ----------------------------
 -- Triggers structure for table cart_product
 -- ----------------------------
-CREATE TRIGGER "after_payment_trigger" AFTER DELETE ON "public"."cart_product"
-FOR EACH ROW
-EXECUTE PROCEDURE "public"."after_payment"();
 CREATE TRIGGER "check_availability" BEFORE INSERT ON "public"."cart_product"
 FOR EACH ROW
 EXECUTE PROCEDURE "public"."check_product_availability"();
@@ -20996,7 +21002,7 @@ EXECUTE PROCEDURE "public"."check_product_availability"();
 -- ----------------------------
 -- Primary Key structure for table cart_product
 -- ----------------------------
-ALTER TABLE "public"."cart_product" ADD CONSTRAINT "cart_product_pkey" PRIMARY KEY ("id", "product_id", "license", "time");
+ALTER TABLE "public"."cart_product" ADD CONSTRAINT "cart_product_pkey" PRIMARY KEY ("id", "product_id", "license");
 
 -- ----------------------------
 -- Primary Key structure for table category
@@ -21031,7 +21037,14 @@ ALTER TABLE "public"."history" ADD CONSTRAINT "history_pkey" PRIMARY KEY ("id", 
 -- ----------------------------
 -- Primary Key structure for table order_table
 -- ----------------------------
-ALTER TABLE "public"."order_table" ADD CONSTRAINT "order_table_pk" PRIMARY KEY ("id", "product_id");
+ALTER TABLE "public"."order_table" ADD CONSTRAINT "order_table_pk" PRIMARY KEY ("id", "product_id", "license");
+
+-- ----------------------------
+-- Triggers structure for table payment
+-- ----------------------------
+CREATE TRIGGER "after_payment_trigger" AFTER INSERT ON "public"."payment"
+FOR EACH ROW
+EXECUTE PROCEDURE "public"."after_payment"();
 
 -- ----------------------------
 -- Primary Key structure for table payment
