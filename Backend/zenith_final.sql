@@ -20212,7 +20212,7 @@ CREATE TABLE "public"."shop" (
   "name" varchar(150) COLLATE "pg_catalog"."default",
   "phone_number" char(11) COLLATE "pg_catalog"."default",
   "e_mail" varchar(100) COLLATE "pg_catalog"."default",
-  "address" varchar(50) COLLATE "pg_catalog"."default",
+  "address" varchar(255) COLLATE "pg_catalog"."default",
   "license_no" varchar(30) COLLATE "pg_catalog"."default" NOT NULL,
   "hash_password" varchar(250) COLLATE "pg_catalog"."default",
   "password" varchar(255) COLLATE "pg_catalog"."default"
@@ -20680,8 +20680,9 @@ DROP FUNCTION IF EXISTS "public"."check_duplicate_signup_function"();
 CREATE OR REPLACE FUNCTION "public"."check_duplicate_signup_function"()
   RETURNS "pg_catalog"."trigger" AS $BODY$
 BEGIN
-    IF EXISTS (SELECT 1 FROM customer_copy WHERE name = NEW.name) THEN
-        RAISE EXCEPTION 'Customer with this phone number already exists';
+    IF EXISTS (SELECT 1 FROM customer WHERE phone_number = NEW.phone_number) THEN
+        RAISE EXCEPTION 'Customer with this phone number already exists'
+            USING ERRCODE = 'unique_violation';
     END IF;
     RETURN NEW;
 END;
@@ -20771,11 +20772,11 @@ $BODY$
 -- Procedure structure for customer_signup
 -- ----------------------------
 DROP PROCEDURE IF EXISTS "public"."customer_signup"("in_name" varchar, "in_phone_number" varchar, "in_hash_password" varchar);
-CREATE OR REPLACE PROCEDURE "public"."customer_signup"("in_name" varchar, "in_phone_number" varchar, "in_hash_password" varchar)
+CREATE OR REPLACE PROCEDURE "public"."customer_signup"("in_name" varchar, "in_phone_number" varchar, "in_hash_password" varchar, "in_e_mail" varchar DEFAULT NULL, "in_birthday" date DEFAULT NULL)
  AS $BODY$
 BEGIN
-    INSERT INTO customer (name, phone_number, hash_password)
-    VALUES (in_name, in_phone_number, in_hash_password);
+    INSERT INTO customer (name, phone_number, hash_password, e_mail, birtday)
+    VALUES (in_name, in_phone_number, in_hash_password, in_e_mail, in_birthday);
 END;
 $BODY$
   LANGUAGE plpgsql;
@@ -20866,11 +20867,11 @@ $BODY$
 -- Procedure structure for shop_signup
 -- ----------------------------
 DROP PROCEDURE IF EXISTS "public"."shop_signup"("in_name" varchar, "in_phone_number" varchar, "in_license_no" varchar, "in_password" varchar);
-CREATE OR REPLACE PROCEDURE "public"."shop_signup"("in_name" varchar, "in_phone_number" varchar, "in_license_no" varchar, "in_password" varchar)
+CREATE OR REPLACE PROCEDURE "public"."shop_signup"("in_name" varchar, "in_phone_number" varchar, "in_license_no" varchar, "in_password" varchar, "in_address" varchar DEFAULT NULL)
  AS $BODY$
 BEGIN
-    INSERT INTO shop (name, phone_number, license_no, password)
-    VALUES (in_name, in_phone_number, in_license_no, in_password);
+    INSERT INTO shop (name, phone_number, license_no, hash_password, address)
+    VALUES (in_name, in_phone_number, in_license_no, in_password, in_address);
 END;
 $BODY$
   LANGUAGE plpgsql;
