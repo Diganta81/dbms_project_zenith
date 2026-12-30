@@ -14,6 +14,9 @@ export const priceNumber = ({ discounted_price, price }) =>
 export const percentOff = (product) =>
   Math.round((1 - priceNumber(product) / toNumber(product.price)) * 100) || 0;
 
+export const isInStock = ({ availability, stock }) =>
+  availability !== false && stock !== 0;
+
 export const formatDate = (time) =>
   new Date(time).toLocaleString("en-GB", {
     dateStyle: "medium",

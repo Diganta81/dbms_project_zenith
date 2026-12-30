@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import {
   Navigate,
   Route,
@@ -23,6 +24,9 @@ import ShopProfile from "./components/shop_profile.jsx";
 import Update from "./components/update_product.jsx";
 import UserSignUp from "./components/userSignup.jsx";
 
+// Loaded only when someone opens the dashboard.
+const AdminRoutes = lazy(() => import("./admin/AdminRoutes.jsx"));
+
 const RequireCustomer = ({ children }) => {
   const { isLoggedIn } = useData();
   return isLoggedIn ? children : <Navigate to="/login" replace />;
@@ -39,6 +43,14 @@ const App = () => (
   <Router>
     <DataProvider>
       <Routes>
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense>
+              <AdminRoutes />
+            </Suspense>
+          }
+        />
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/searchbar" element={<ProductDisplay />} />

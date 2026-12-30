@@ -5,7 +5,7 @@ import { apiPost, withImage } from "../config/api.js";
 import AuthCard from "./AuthCard.jsx";
 import { useData } from "./Datacontext.jsx";
 import ImageField from "./ImageField.jsx";
-import { stockOptions } from "./update_product.jsx";
+import { saleOptions } from "./update_product.jsx";
 
 const required = (text) => ({ required: true, message: text });
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -32,6 +32,7 @@ const AddProduct = () => {
             availability: values.availability,
             sub_id: values.sub_id,
             discount: values.discount,
+            stock: values.stock,
           },
           values.image || [],
         ),
@@ -74,10 +75,10 @@ const AddProduct = () => {
           </Form.Item>
           <Form.Item
             name="availability"
-            label="Stock"
-            rules={[required("Choose the stock")]}
+            label="On sale"
+            rules={[required("Choose one")]}
           >
-            <Select options={stockOptions} />
+            <Select options={saleOptions} />
           </Form.Item>
           <Form.Item
             name="category"
@@ -115,6 +116,14 @@ const AddProduct = () => {
           </Form.Item>
           <Form.Item name="discount" label="Discount (%)">
             <InputNumber min={0} max={99} />
+          </Form.Item>
+          <Form.Item
+            className="wide"
+            name="stock"
+            label="Number in stock"
+            rules={[required("Enter how many you have")]}
+          >
+            <InputNumber min={0} precision={0} />
           </Form.Item>
           <ImageField label="Photo" />
         </div>

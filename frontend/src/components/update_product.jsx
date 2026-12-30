@@ -4,9 +4,9 @@ import { apiPost } from "../config/api.js";
 import { percentOff } from "../config/format.js";
 import AuthCard from "./AuthCard.jsx";
 
-export const stockOptions = [
-  { value: true, label: "In stock" },
-  { value: false, label: "Out of stock" },
+export const saleOptions = [
+  { value: true, label: "On sale" },
+  { value: false, label: "Not on sale" },
 ];
 
 // Only stock and discount belong to this shop. The name and brand are shared
@@ -15,12 +15,14 @@ const UpdateProductForm = () => {
   const navigate = useNavigate();
   const { product } = useLocation().state || {};
 
-  const handleSubmit = async ({ availability, discount }) => {
+  const handleSubmit = async ({ availability, discount, stock }) => {
     try {
       const response = await apiPost("/shop/product_update", {
         product_id: product.id,
         availability,
         discount,
+        // Unchanged stock is not sent: it may have been sold in the meantime.
+        stock: stock === product.stock ? undefined : stock,
       });
       if (response.status === 200) {
         message.success("Product updated successfully!");
@@ -43,11 +45,23 @@ const UpdateProductForm = () => {
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
-        initialValues={{ availability: product.availability }}
+        initialValues={{
+          availability: product.availability,
+          stock: product.stock,
+        }}
       >
-        <Form.Item label="Stock" name="availability">
-          <Select options={stockOptions} />
+        <Form.Item label="On sale" name="availability">
+          <Select options={saleOptions} />
         </Form.Item>
+        {!product.has_variants && (
+          <Form.Item
+            label="Number in stock"
+            name="stock"
+            rules={[{ required: true, message: "Enter how many you have" }]}
+          >
+            <InputNumber min={0} precision={0} />
+          </Form.Item>
+        )}
         <Form.Item
           label="New discount (%)"
           name="discount"

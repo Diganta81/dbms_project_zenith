@@ -5,7 +5,7 @@ import { FiPlus } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { apiPost } from "../config/api.js";
 import { imageUrl, showNoImage } from "../config/config.js";
-import { priceNumber } from "../config/format.js";
+import { isInStock, priceNumber } from "../config/format.js";
 import "../styles/customerProfile.css";
 import "../styles/productCard.css";
 import "../styles/shopProfile.css";
@@ -161,7 +161,7 @@ const ShopProfile = () => {
                       alt=""
                       loading="lazy"
                     />
-                    {product.availability === false && (
+                    {!isInStock(product) && (
                       <span className="stock-label">Out of stock</span>
                     )}
                   </div>
@@ -171,6 +171,7 @@ const ShopProfile = () => {
                       {product.product_name}
                     </h3>
                     <Price product={product} />
+                    <p className="muted">{product.stock} in stock</p>
                   </div>
                   <div className="shop-product-actions">
                     <Link
