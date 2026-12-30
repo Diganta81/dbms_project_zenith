@@ -12,6 +12,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
+import { API_URL } from "../config/config.js";
 
 const { Panel } = Collapse;
 const { Option } = Select;
@@ -26,7 +27,7 @@ const CheckoutCollapse = () => {
   const phone_number = customerData[0].phone_number;
   const getProducts = async () => {
     try {
-      const response = await fetch("http://localhost:3000/show_cart", {
+      const response = await fetch(`${API_URL}/show_cart`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -61,7 +62,7 @@ const CheckoutCollapse = () => {
   const handleFormSubmit = async () => {
     console.log("Form Data:", formData);
     try {
-      const response = await fetch("http://localhost:3000/confirm_order", {
+      const response = await fetch(`${API_URL}/confirm_order`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

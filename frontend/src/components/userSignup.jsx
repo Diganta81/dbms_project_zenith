@@ -3,6 +3,7 @@ import { Button, DatePicker, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext";
+import { API_URL } from "../config/config.js";
 
 const { Option } = Select;
 
@@ -137,7 +138,7 @@ const SignupForm = () => {
     // Save form data and uploaded files
     // You can perform API call or any other logic to save the data
     try {
-      const response = await fetch("http://localhost:3000/customerSignUp", {
+      const response = await fetch(`${API_URL}/customerSignUp`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

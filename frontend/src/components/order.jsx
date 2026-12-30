@@ -33,6 +33,7 @@ import { Button, Card, Checkbox, Col, Row, Typography, message } from "antd";
 import moment from "moment";
 import React, { useState } from "react";
 import { useData } from "./Datacontext.jsx";
+import { API_URL } from "../config/config.js";
 const { Meta } = Card;
 const { Title, Text } = Typography;
 
@@ -52,7 +53,7 @@ const OrderShowingComponent = () => {
     // Perform order confirmation logic here
     console.log("Selected Products:", selectedProducts);
     try {
-      const response = await fetch("http://localhost:3000/shop_confirmation", {
+      const response = await fetch(`${API_URL}/shop_confirmation`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

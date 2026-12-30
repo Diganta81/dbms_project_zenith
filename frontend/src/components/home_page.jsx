@@ -12,6 +12,7 @@ import DiscountedSlider from "./discounted_slider.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import Slider from "./slider.jsx";
+import { API_URL } from "../config/config.js";
 function HomePage(user) {
   const { categoryData, setCategoryData } = useData();
   const isUserPage = user["user"];
@@ -81,7 +82,7 @@ function HomePage(user) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch("http://localhost:3000/");
+        const response = await fetch(`${API_URL}/`);
         const data = await response.json();
         console.log("Data:", data);
         setCategoryData(data);

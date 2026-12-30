@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/header.css";
 import { useData } from "./Datacontext";
 import CategoryMenu from "./categoryMenu";
+import { API_URL } from "../config/config.js";
 
 const Header = ({ userPage }) => {
   const {
@@ -48,7 +49,7 @@ const Header = ({ userPage }) => {
     try {
       console.log("Search term:", searchTerm);
       // Adjust the API endpoint accordingly
-      const response = await fetch("http://localhost:3000/searchbar", {
+      const response = await fetch(`${API_URL}/searchbar`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

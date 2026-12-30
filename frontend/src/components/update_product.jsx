@@ -1,6 +1,7 @@
 import { Button, Form, Input, message } from "antd";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { API_URL } from "../config/config.js";
 const UpdateProductForm = () => {
   const Navigate = useNavigate();
   const location = useLocation();
@@ -21,7 +22,7 @@ const UpdateProductForm = () => {
     updatedProduct.product_id = product.product_id;
     try {
       const response = await fetch(
-        "http://localhost:3000/shop/product_update",
+        `${API_URL}/shop/product_update`,
         {
           method: "POST",
           headers: {

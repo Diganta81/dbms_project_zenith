@@ -7,6 +7,7 @@ import { useData } from "./Datacontext.jsx";
 import Footer from "./Footer.jsx";
 import Header from "./Header.jsx";
 import Order from "./order.jsx";
+import { API_URL } from "../config/config.js";
 const ShopProfile = () => {
   const {
     shopData,
@@ -29,7 +30,7 @@ const ShopProfile = () => {
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch("http://localhost:3000/shopshowProducts", {
+      const response = await fetch(`${API_URL}/shopshowProducts`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -83,7 +84,7 @@ const ShopProfile = () => {
     console.log("orderClicked", orderClicked);
     setShopLicense(license_no);
     try {
-      const response = await fetch("http://localhost:3000/show_orders", {
+      const response = await fetch(`${API_URL}/show_orders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -112,7 +113,7 @@ const ShopProfile = () => {
       });
     }
     try {
-      const response = await fetch("http://localhost:3000/confirm_order", {
+      const response = await fetch(`${API_URL}/confirm_order`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -162,7 +163,7 @@ const ShopProfile = () => {
     setShopData(shopData);
     try {
       const response = await fetch(
-        "http://localhost:3000/shop/add_product_page",
+        `${API_URL}/shop/add_product_page`,
         {
           method: "GET",
           headers: {
@@ -191,7 +192,7 @@ const ShopProfile = () => {
   };
   const handleDelete = async (product_id) => {
     try {
-      const response = await fetch("http://localhost:3000/deleteProduct", {
+      const response = await fetch(`${API_URL}/deleteProduct`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

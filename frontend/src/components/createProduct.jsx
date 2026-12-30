@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { API_URL } from "../config/config.js";
 
 const ProductForm = () => {
   const [categories, setCategories] = useState([]);
@@ -19,7 +20,7 @@ const ProductForm = () => {
   useEffect(() => {
     // Simulate a GET request to fetch categories and subcategories
     // Replace the URL with your actual API endpoint
-    fetch("https://localhost:3000/shop/add_product_page")
+    fetch(`${API_URL}/shop/add_product_page`)
       .then((response) => response.json())
       .then((data) => setCategories(data.categories));
   }, []);
@@ -45,7 +46,7 @@ const ProductForm = () => {
 
     // Simulate a POST request to send form data to the server
     // Replace the URL with your actual API endpoint
-    fetch("http://localhost:3000/shop/add_product", {
+    fetch(`${API_URL}/shop/add_product`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

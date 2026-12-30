@@ -7,6 +7,7 @@ import "../styles/cart.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
+import { API_URL } from "../config/config.js";
 const Cart = () => {
   const Navigate = useNavigate();
   const {
@@ -21,7 +22,7 @@ const Cart = () => {
   const [products, setProducts] = useState([]);
   const fetchProducts = async () => {
     try {
-      const response = await fetch("http://localhost:3000/show_cart", {
+      const response = await fetch(`${API_URL}/show_cart`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -76,7 +77,7 @@ const Cart = () => {
   };
   const handleCheckout = async () => {
     try {
-      const response = await fetch("http://localhost:3000/checkout", {
+      const response = await fetch(`${API_URL}/checkout`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

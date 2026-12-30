@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/productCard.css";
 import { useData } from "./Datacontext";
+import { API_URL } from "../config/config.js";
 const ProductCard = ({ product }) => {
   const cartData = async () => {
-    const response = await fetch("http://localhost:3000/cart", {
+    const response = await fetch(`${API_URL}/cart`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

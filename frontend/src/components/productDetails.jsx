@@ -7,6 +7,7 @@ import "../styles/product_details.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
+import { API_URL } from "../config/config.js";
 const ProductDetailsPage = () => {
   const {
     customerData,
@@ -57,7 +58,7 @@ const ProductDetailsPage = () => {
     } else {
       try {
         console.log("inside submit review");
-        const response = await fetch("http://localhost:3000/submit_review", {
+        const response = await fetch(`${API_URL}/submit_review`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -91,7 +92,7 @@ const ProductDetailsPage = () => {
       return;
     } else {
       try {
-        const response = await fetch("http://localhost:3000/add_to_cart", {
+        const response = await fetch(`${API_URL}/add_to_cart`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -123,7 +124,7 @@ const ProductDetailsPage = () => {
     console.log("inside the function");
     const fetchReviews = async () => {
       try {
-        const response = await fetch("http://localhost:3000/show_reviews", {
+        const response = await fetch(`${API_URL}/show_reviews`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

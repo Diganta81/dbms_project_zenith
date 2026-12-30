@@ -106,6 +106,7 @@ import { Button, Dropdown, Menu } from "antd";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
+import { API_URL } from "../config/config.js";
 
 const CategoryDropdown = () => {
   const {
@@ -123,7 +124,7 @@ const CategoryDropdown = () => {
     console.log("Subcategory clicked:", subcategory);
     try {
       const response = await fetch(
-        "http://localhost:3000/productsundersubcategory",
+        `${API_URL}/productsundersubcategory`,
         {
           method: "POST",
           headers: {

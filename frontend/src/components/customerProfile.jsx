@@ -77,6 +77,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/customer_profile.css";
 import { useData } from "./Datacontext.jsx";
+import { API_URL } from "../config/config.js";
 
 const ProfilePage = () => {
   const Navigate = useNavigate();
@@ -103,7 +104,7 @@ const ProfilePage = () => {
     event.preventDefault();
     try {
       const response = await fetch(
-        "http://localhost:3000/show_payment_history",
+        `${API_URL}/show_payment_history`,
         {
           method: "POST",
           headers: {
@@ -128,7 +129,7 @@ const ProfilePage = () => {
     if (customerData && customerData.length > 0) {
       try {
         const response = await fetch(
-          "http://localhost:3000/show_order_history",
+          `${API_URL}/show_order_history`,
           {
             method: "POST",
             headers: {

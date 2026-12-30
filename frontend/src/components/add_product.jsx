@@ -376,6 +376,7 @@ import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/addProduct.css";
 import { useData } from "./Datacontext.jsx";
+import { API_URL } from "../config/config.js";
 
 const CreateProductPage = () => {
   const { shopData, setShopData } = useData();
@@ -410,7 +411,7 @@ const CreateProductPage = () => {
     };
 
     try {
-      const response = await fetch("http://localhost:3000/shop/add_product", {
+      const response = await fetch(`${API_URL}/shop/add_product`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

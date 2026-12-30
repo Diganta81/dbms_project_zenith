@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/deleteProduct.css";
+import { API_URL } from "../config/config.js";
 // Import CSS file for styling
 
 const ObjectPage = () => {
@@ -9,7 +10,7 @@ const ObjectPage = () => {
   const { product_id, license_no, shopData } = location.state || {};
   async function handleClick() {
     try {
-      const response = await fetch("http://localhost:3000/deleteProduct", {
+      const response = await fetch(`${API_URL}/deleteProduct`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

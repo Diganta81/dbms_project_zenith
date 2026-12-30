@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/category_bar.css";
 import { useData } from "./Datacontext.jsx";
+import { API_URL } from "../config/config.js";
 
 const CategoryBar = () => {
   const {
@@ -23,7 +24,7 @@ const CategoryBar = () => {
   const handleSubcategoryClick = async (subcategory) => {
     try {
       const response = await fetch(
-        "http://localhost:3000/productsundersubcategory",
+        `${API_URL}/productsundersubcategory`,
         {
           method: "POST",
           headers: {

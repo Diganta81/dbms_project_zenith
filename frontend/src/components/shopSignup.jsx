@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
 import divisions from "./division"; // Assuming you have divisions data in a separate file
+import { API_URL } from "../config/config.js";
 
 const { Option } = Select;
 
@@ -23,7 +24,7 @@ const ShopSignupForm = () => {
     console.log("File List:", fileList);
     setRequestedData({});
     try {
-      const response = await fetch("http://localhost:3000/shopSignUp", {
+      const response = await fetch(`${API_URL}/shopSignUp`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

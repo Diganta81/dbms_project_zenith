@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useData } from "./Datacontext.jsx";
 
 import "../styles/login.css";
+import { API_URL } from "../config/config.js";
 function login() {
   const {
     customerData,
@@ -49,7 +50,7 @@ function login() {
     console.log("here");
 
     try {
-      const response = await fetch("http://localhost:3000/customerlogin", {
+      const response = await fetch(`${API_URL}/customerlogin`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -105,7 +106,7 @@ function login() {
     console.log("here");
 
     try {
-      const response = await fetch("http://localhost:3000/shopLogin", {
+      const response = await fetch(`${API_URL}/shopLogin`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
