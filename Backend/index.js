@@ -381,22 +381,22 @@ router.post('/order',async(req,res)=>{
 
 router.post('/make_review',async(req,res)=>{
   const {customer_phone,shop_license,product_id,opinion,rating}=req.body;
-  const values=[customer_phone,shop_license,product_id,opinion,rating];
+  if(!(rating>=1 && rating<=5)){
+    return res.status(400).send('Rating must be from 1 to 5.');
+  }
   const query="insert into product_review (customer_phone,shop_license,product_id,opinion,rating) values($1,$2,$3,$4,$5)";
   try {
-    const result = await db.query(query, values);
-    console.log('Row deleted successfully:', result);
-    res.status(200).send('Row deleted successfully!');
+    await db_query(query,[customer_phone,shop_license,product_id,opinion,rating]);
+    res.status(200).send('Review added');
   } catch (error) {
-    console.error('Error deleting row:', error);
-    res.status(500).send('Error deleting row from the database.');
+    sendDbError(res,error,'Error adding review to the database.');
   }
 });
 
 router.post('/show_reviews',async(req,res)=>{
   const {product_id,shop_license}=req.body;
   const values=[product_id,shop_license];
-  const query="select c.phone_number,c.name,r.opinion,r.rating from product_review r join customer c on c.phone_number=r.customer_phone where product_id=$1 and shop_license=$2";
+  const query="select c.name,r.opinion,r.rating from product_review r join customer c on c.phone_number=r.customer_phone where product_id=$1 and shop_license=$2";
   try {
     const result = await db.query(query, values);
     console.log(result);
