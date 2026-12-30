@@ -5,6 +5,7 @@ const router=require('express-promise-router')();
 const cors=require('cors');
 var bcrypt = require('bcryptjs');
 const { createToken,requireCustomer,requireShop,requireLogin } = require('./auth');
+const { UPLOAD_DIR,readImage,withImage } = require('./images');
 
 
 
@@ -15,14 +16,14 @@ function db_query(query,params) {
 }
 
 // Columns that are safe to send to the browser (no password hashes).
-const CUSTOMER_COLUMNS='phone_number,e_mail,gender,birtday,name,balance';
-const SHOP_COLUMNS='name,phone_number,e_mail,address,license_no';
+const CUSTOMER_COLUMNS='phone_number,e_mail,gender,birtday,name,balance,image';
+const SHOP_COLUMNS='name,phone_number,e_mail,address,license_no,image';
 
 // Turn a database error into a response: messages raised by our own SQL
 // functions are shown to the user, everything else stays in the server log.
 function sendDbError(res,error,text) {
   console.error(text, error);
-  if(error.code==='P0001') return res.status(400).send(error.message);
+  if(error.code==='P0001' || error.code==='BAD_IMAGE') return res.status(400).send(error.message);
   if(error.code==='23505') return res.status(409).send('Already exists.');
   return res.status(500).send(text);
 }
@@ -82,14 +83,17 @@ router.get('/products',async(req,res)=>{
 });
 
 
-router.post('/customerSignUp', async (req, res) => {
+router.post('/customerSignUp', readImage, async (req, res) => {
   const { name,phone_number,password,e_mail,birthday } = req.body;
   if(!name || !password || !/^\d{11}$/.test(phone_number)){
     return res.status(400).send('Name, password and an 11 digit phone number are required.');
   }
   try{
     const hash = await bcrypt.hash(password,12);
-    await db_query("CALL customer_signup($1,$2,$3,$4,$5)",[name,phone_number,hash,e_mail || null,birthday || null]);
+    await withImage(req.file,(image)=>db.tx(async (t)=>{
+      await t.none("CALL customer_signup($1,$2,$3,$4,$5)",[name,phone_number,hash,e_mail || null,birthday || null]);
+      if(image) await t.none("UPDATE customer SET image=$2 WHERE phone_number=$1",[phone_number,image]);
+    }));
     res.status(200).send('Signup successful');
   }
   catch(error){
@@ -97,14 +101,17 @@ router.post('/customerSignUp', async (req, res) => {
   }
 });
 
-router.post('/shopSignUp', async (req, res) => {
+router.post('/shopSignUp', readImage, async (req, res) => {
   const { name,phone_number,license_no,password,address } = req.body;
   if(!name || !license_no || !password || !/^\d{11}$/.test(phone_number)){
     return res.status(400).send('Name, license number, password and an 11 digit phone number are required.');
   }
   try{
     const hash = await bcrypt.hash(password,12);
-    await db_query("CALL shop_signup($1,$2,$3,$4,$5)",[name,phone_number,license_no,hash,address || null]);
+    await withImage(req.file,(image)=>db.tx(async (t)=>{
+      await t.none("CALL shop_signup($1,$2,$3,$4,$5)",[name,phone_number,license_no,hash,address || null]);
+      if(image) await t.none("UPDATE shop SET image=$2 WHERE license_no=$1",[license_no,image]);
+    }));
     const shop=await db_query(`select ${SHOP_COLUMNS} from shop where license_no=$1`,[license_no]);
     await db_query("insert into admin_log values($1,$2)",[name,"procedure:shop_signup"]);
     res.status(200).send({ token: createToken('shop',license_no), user: shop[0] });
@@ -207,7 +214,7 @@ router.get('/shop/add_product_page',async (req,res)=>{
   }
 });
 
-router.post('/shop/add_product', requireShop, async (req, res) => {
+router.post('/shop/add_product', requireShop, readImage, async (req, res) => {
   const { product_name,brand_name,price,availability,discount,sub_id } = req.body;
   const license_no=req.user.id;
   const amount=priceNumber(price);
@@ -217,15 +224,15 @@ router.post('/shop/add_product', requireShop, async (req, res) => {
   }
   const d=applyDiscount(amount,Number(percent));
   try{
-    const product_id=await db.tx(async (t)=>{
+    const product_id=await withImage(req.file,(image)=>db.tx(async (t)=>{
       const { id }=await t.one('select count_product() as id');
-      await t.none('INSERT INTO product (product_name,brand_name,id,price) VALUES ($1,$2,$3,$4)',
-        [product_name,brand_name,String(id),`Rs.${amount}`]);
+      await t.none('INSERT INTO product (product_name,brand_name,id,price,image) VALUES ($1,$2,$3,$4,$5)',
+        [product_name,brand_name,String(id),`Rs.${amount}`,image]);
       await t.none('INSERT INTO discount (product_id,shop_license,availability,discount,discounted_price) VALUES ($1,$2,$3,$4,$5)',
         [String(id),license_no,String(availability || 'true'),d.discount,d.discounted_price]);
       await t.none('INSERT INTO product_category (s_id,product_id) VALUES ($1,$2)',[sub_id,String(id)]);
       return String(id);
-    });
+    }));
     res.status(200).send({ product_id });
   }
   catch(error) {
@@ -575,6 +582,7 @@ app.use(express.json());
 app.use(cors());
 app.options('*',cors());
 app.use(morgan('dev'));
+app.use('/uploads',express.static(UPLOAD_DIR,{ index:false }));
 app.use(router);
 
 
