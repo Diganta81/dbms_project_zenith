@@ -5,7 +5,7 @@ import { apiPost, withImage } from "../config/api.js";
 import AuthCard from "./AuthCard.jsx";
 import { useData } from "./Datacontext.jsx";
 import ImageField from "./ImageField.jsx";
-import { saleOptions } from "./update_product.jsx";
+import { saleOptions } from "../config/sale_options.js";
 
 const required = (text) => ({ required: true, message: text });
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);

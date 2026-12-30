@@ -3,11 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { apiPost } from "../config/api.js";
 import { percentOff } from "../config/format.js";
 import AuthCard from "./AuthCard.jsx";
-
-export const saleOptions = [
-  { value: true, label: "On sale" },
-  { value: false, label: "Not on sale" },
-];
+import { saleOptions } from "../config/sale_options.js";
 
 // Only stock and discount belong to this shop. The name and brand are shared
 // by every shop that sells the product.
