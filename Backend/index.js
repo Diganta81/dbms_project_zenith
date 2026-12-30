@@ -58,6 +58,18 @@ function validPercent(discount) {
   return percent>=0 && percent<100;
 }
 
+// [{ key: 'men clothing', value: [{ id, name: parent id, cat: 'tshirts' }] }]
+async function getCategories() {
+  const rows=await db_query(`select p.sub_category as parent,c.sub_id,c.category,c.sub_category
+    from category c join category p on c.category=p.sub_id order by p.sub_id,c.sub_id`,[]);
+  const groups=new Map();
+  for(const row of rows){
+    if(!groups.has(row.parent)) groups.set(row.parent,[]);
+    groups.get(row.parent).push({id:row.sub_id,name:row.category,cat:row.sub_category});
+  }
+  return [...groups].map(([key,value])=>({key,value}));
+}
+
 router.get('/products',async(req,res)=>{
   const query="SELECT * FROM product";
   const params=[];
@@ -187,40 +199,9 @@ router.post('/shop/product_update', async (req, res) => {
 
 router.get('/shop/add_product_page',async (req,res)=>{
   try{
-    const query="select sub_category from category where sub_id=any (select distinct category from category)";
-    const result= await db_query(query,[]);
-    console.log("Checking result");
-    console.log(result);
-    const categories=[];
-    for (const row of result) {
-        //console.log(typeof(row.sub_category));
-        categories.push(row.sub_category);
-    }
-    //console.log(categories[1]);
-    const final_result=[];
-    
-    let i=0;
-    for(const category of categories){
-      const f_result=[];
-        const values=[category];
-        console.log(values);
-        const sub_query="select sub_id,category,sub_category from category where category=(select sub_id from category where sub_category=$1)";
-        const sub_result= await db_query(sub_query,values);
-        //console.log(sub_result);
-        for(const row of sub_result){
-            const sub_category={id:row.sub_id,name:row.category,cat:row.sub_category};
-            //console.log(sub_category);
-            f_result.push(sub_category);
-        }
-        const object={key:category,value: f_result};
-        console.log(object);
-        final_result.push(object);
-    }
-    console.log(final_result);
-    res.status(200).json(final_result)
+    res.status(200).json(await getCategories());
   }catch(error){
-    console.error('Error deleting row:', error);
-    res.status(500).send('Error deleting row from the database.');
+    sendDbError(res,error,'Error loading categories from the database.');
   }
 });
 
@@ -304,44 +285,12 @@ router.post('/shop_delete_product', async (req, res) => {
 
 
 router.get('/',async(req,res)=>{
-    
-    try{
-      const query="select sub_category from category where sub_id=any (select distinct category from category)";
-      const result= await db_query(query,[]);
-      console.log("Checking result");
-      console.log(result);
-      const categories=[];
-      for (const row of result) {
-          //console.log(typeof(row.sub_category));
-          categories.push(row.sub_category);
-      }
-      //console.log(categories[1]);
-      const final_result=[];
-      
-      let i=0;
-      for(const category of categories){
-        const f_result=[];
-          const values=[category];
-          console.log(values);
-          const sub_query="select sub_id,category,sub_category from category where category=(select sub_id from category where sub_category=$1)";
-          const sub_result= await db_query(sub_query,values);
-          //console.log(sub_result);
-          for(const row of sub_result){
-              const sub_category={id:row.sub_id,name:row.category,cat:row.sub_category};
-              //console.log(sub_category);
-              f_result.push(sub_category);
-          }
-          const object={key:category,value: f_result};
-          console.log(object);
-          final_result.push(object);
-      }
-      console.log(final_result);
-      res.status(200).json(final_result)
-    }catch(error){
-      console.error('Error deleting row:', error);
-      res.status(500).send('Error deleting row from the database.');
-    }
-}); 
+  try{
+    res.status(200).json(await getCategories());
+  }catch(error){
+    sendDbError(res,error,'Error loading categories from the database.');
+  }
+});
 
 
 //router.post('shop/show_products',async(req,res)=>{
@@ -351,15 +300,15 @@ router.get('/productsundersubcategory',async(req,res)=>{
 });
 
 router.post('/productsundersubcategory',async(req,res)=>{
-      let {subcategoryName}=req.body;
-      let name=subcategoryName;
-      console.log(name);
-      name=name.replace("'", " ");
-      console.log(name.toLowerCase());
-      const product_query="select * from (select * from category  where lower(replace(category.sub_category,'''',' '))=$1) c join product_category pc on c.sub_id=pc.s_id  join product p on pc.product_id=p.id join discount d on d.product_id=p.id;";
-      const product_result=await db_query(product_query,[name.toLowerCase()]);
-      console.log(product_result);
-      res.status(200).json(product_result);
+  // Names such as "casual shoes" exist under several categories, so use the id.
+  const {sub_id}=req.body;
+  const query="select p.*,d.* from product_category pc join product p on pc.product_id=p.id join discount d on d.product_id=p.id where pc.s_id=$1";
+  try{
+    res.status(200).json(await db_query(query,[sub_id]));
+  }
+  catch(error){
+    sendDbError(res,error,'Error loading products from the database.');
+  }
 });
 
 
@@ -379,26 +328,15 @@ router.post('/product_info',async(req,res)=>{
 });
 
 router.post('/searchbar',async(req,res)=>{
-  let {text}=req.body;
-  console.log(text);
-  text="%"+text.toUpperCase()+"%";
-  console.log(text);
-  const query="select * from  (select * from product  where upper(product_name) like $1) p join discount d on d.product_id=p.id join shop s on s.license_no=d.shop_license";
+  const text="%"+String(req.body.text ?? '').toUpperCase()+"%";
+  const query="select p.*,d.*,s.name as shop_name from product p join discount d on d.product_id=p.id join shop s on s.license_no=d.shop_license where upper(p.product_name) like $1";
   try{
-    const result=await db.query(query,[text]);
-    console.log(result);
-    if(result.length==0){
-      res.status(500).send('Nothing to be shown');
-    }
-    else{
-      res.status(200).json(result);
-    }
+    res.status(200).json(await db_query(query,[text]));
   }
   catch(error){
-    console.error('Error deleting row:', error);
-    res.status(500).send('Error deleting row from the database.');
+    sendDbError(res,error,'Error searching the database.');
   }
-})
+});
 
 
 router.post('/order',async(req,res)=>{
