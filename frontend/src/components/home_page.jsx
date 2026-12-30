@@ -1,319 +1,217 @@
-import React, { useEffect } from "react";
-import {
-  CiCircleChevLeft,
-  CiCircleChevRight,
-  CiLocationOn,
-} from "react-icons/ci";
-import { FaPhoneAlt } from "react-icons/fa";
-import { MdChevronRight, MdOutlineMail } from "react-icons/md";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { apiGet } from "../config/api.js";
+import { imageUrl } from "../config/config.js";
 import "../styles/home_page.css";
-import { useData } from "./Datacontext";
-import DiscountedSlider from "./discounted_slider.jsx";
-import Footer from "./footer.jsx";
-import Header from "./header.jsx";
-import Slider from "./slider.jsx";
-import { API_URL } from "../config/config.js";
-function HomePage(user) {
-  const { categoryData, setCategoryData } = useData();
-  const isUserPage = user["user"];
-  const products = [
-    {
-      name: "Car",
-      description: "This is a car",
-      price: 10000,
-    },
-    {
-      name: "Bike",
-      description: "This is a bike",
-      price: 1000,
-    },
-    {
-      name: "Truck",
-      description: "This is a truck",
-      price: 100000,
-    },
-    {
-      name: "Scooter",
-      description: "This is a scooter",
-      price: 100,
-    },
-    {
-      name: "Ca",
-      description: "This is a car",
-      price: 10000,
-    },
-    {
-      name: "Bik",
-      description: "This is a bike",
-      price: 1000,
-    },
-    {
-      name: "Truc",
-      description: "This is a truck",
-      price: 100000,
-    },
-    {
-      name: "Scoot",
-      description: "This is a scooter",
-      price: 100,
-    },
-    {
-      name: "C",
-      description: "This is a car",
-      price: 10000,
-    },
-    {
-      name: "Bi",
-      description: "This is a bike",
-      price: 1000,
-    },
-    {
-      name: "Tru",
-      description: "This is a truck",
-      price: 100000,
-    },
-    {
-      name: "Sco",
-      description: "This is a scooter",
-      price: 100,
-    },
-  ];
+import { useData } from "./Datacontext.jsx";
+import ProductGrid from "./ProductGrid.jsx";
+
+// id is the category in the database.
+const heroPhotos = [
+  {
+    id: 87,
+    name: "Women's clothing",
+    image:
+      "images/anayna  Anarkali Pure Cotton Kurta With Trousers & Dupatta.jpg",
+  },
+  {
+    id: 30,
+    name: "Men's footwear",
+    image: "images/U.S. Polo Assn. Men Navy Blue Capron 2.0 Sneakers.jpg",
+  },
+  {
+    id: 51,
+    name: "Home",
+    image:
+      "images/Homesake Brown & Black Matte Finish Table Lamp With Textured Jute Lampshade.jpg",
+  },
+];
+
+const categoryTiles = [
+  {
+    id: 87,
+    name: "Women's clothing",
+    image: "images/KALINI Ethnic Motif Woven Design Zari Banarasi Saree.jpg",
+  },
+  {
+    id: 21,
+    name: "Men's clothing",
+    image: "images/VOXATI Men Olive Green Solid Denim Jacket.jpg",
+  },
+  {
+    id: 79,
+    name: "Women's accessories",
+    image:
+      "images/Rubans Women Gold-Plated & White Pearl-Embellished Jewellery Set.jpg",
+  },
+  {
+    id: 30,
+    name: "Men's footwear",
+    image:
+      "images/LOUIS STITCH Men Rosewood Leatherette Formal Slip On Shoes Tassel Moccasins.jpg",
+  },
+  {
+    id: 58,
+    name: "Kids' clothing",
+    image:
+      "images/Minicult Kids Pack of 2 Mickey Mouse Printed Cotton T-shirt.jpg",
+  },
+  {
+    id: 61,
+    name: "Kids' footwear",
+    image:
+      "images/BAESD Kids Colourblocked Lightweight Lighting Style Sneakers.jpg",
+  },
+  {
+    id: 41,
+    name: "Watches and gadgets",
+    image:
+      "images/Fire-Boltt Hulk 1.78 inch Amoled Bluetooth Calling with 120 sports modes Smartwatch.jpg",
+  },
+  {
+    id: 51,
+    name: "Home",
+    image:
+      "images/CLAY CRAFT Set of 6 White Printed Bone China Cups 200 ml Each.jpg",
+  },
+];
+
+const questions = [
+  [
+    "How do I create an account?",
+    "Choose Log in, then Create an account. You need your name, an 11 digit phone number, an e-mail address and a password.",
+  ],
+  [
+    "How do I place an order?",
+    "Add products to your cart, open the cart and choose Checkout. Enter the delivery address and place the order. The total is paid from your Zenith balance.",
+  ],
+  [
+    "Where do I see my orders and payments?",
+    "Open your account. An order appears under Orders once the shop has confirmed it. Payments are listed right away.",
+  ],
+  [
+    "How do I sell on Zenith?",
+    "Open a shop with your license number. You can then add products, set discounts and confirm orders from your shop page.",
+  ],
+];
+
+const HomePage = () => {
+  const { isShopLoggedIn, isLoggedIn } = useData();
+  const [deals, setDeals] = useState(null);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const loadDeals = async () => {
       try {
-        const response = await fetch(`${API_URL}/`);
-        const data = await response.json();
-        console.log("Data:", data);
-        setCategoryData(data);
+        const response = await apiGet("/deals");
+        setDeals(response.status === 200 ? await response.json() : []);
       } catch (error) {
-        console.error("Error fetching categories: ", error);
+        console.error("Error loading deals:", error);
+        setDeals([]);
       }
     };
-    fetchData();
+    loadDeals();
   }, []);
 
   return (
     <>
-      <div className="homePage">
-        {isUserPage ? <Header userPage={true} /> : <Header userPage={false} />}
-        <div id="horizontal-bar"></div>
-        <div className="homepage-featured-content">
-          <div className="featured-before-slide">
-            <h1>Discover the Best Deals Online Today</h1>
-            <div className="featured-before-slide-right">
-              <p>
-                Find a wide range of featured Products and exclusive deals.Shop
-                now and save!
-              </p>
-              <div className="featured-shop-learn-more">
-                <button className="featured-shop">Shop</button>
-                <button>Learn More</button>
-              </div>
-            </div>
-          </div>
-
-          <div className="featured-slider">
-            <Slider products={products} />
-          </div>
-        </div>
-        <div className="homepage-discounted-content-before">
-          <div className="homepage-discounted-content">
-            <div className="homepage-discounted-content-left">
-              <h1>Find Your Perfect Products Online</h1>
-              <p>
-                Explore our curated collection of featured products from various
-                categories. Whether you're looking for electronics, fashion,
-                home decor, or more, we have it all.
-              </p>
-              <div className="discounted-buttons">
-                <h2 id="learn-more">Learn More</h2>
-                <div className="discounted-signUp">
-                  <h2>Sign Up</h2>
-                  <MdChevronRight />
-                </div>
-              </div>
-            </div>
-            <div className="homepage-discounted-content-right">
-              <DiscountedSlider products={products} />
-            </div>
-          </div>
-        </div>
-        <div className="homepage-shopSignup-before">
-          <div className="homepage-shopSignup">
-            <h1>Join our online marketplace today!</h1>
+      <section className="hero">
+        <div className="container">
+          <div className="hero-text">
+            <h1>Fashion, beauty and home from hundreds of shops</h1>
             <p>
-              Connect with millions of buyers and start selling your products.
+              Compare brands in one place, and pay less with the discounts the
+              shops set themselves.
             </p>
-            <div className="homepage-shopSignup-buttons">
-              <h2 className="homepage-shopSignup-buttons-signUp">Sign Up</h2>
-              <h2>Learn More</h2>
+            <div className="hero-buttons">
+              <Link className="btn" to="/deals">
+                See today&apos;s deals
+              </Link>
+              {!isLoggedIn && !isShopLoggedIn && (
+                <Link className="btn btn-outline" to="/userSignup">
+                  Create an account
+                </Link>
+              )}
             </div>
           </div>
-        </div>
-        <div className="platform-review-before">
-          <div className="platform-review">
-            <CiCircleChevLeft className="platform-review-icons" />
-            <div className="platform-review-review">
-              <h1>Webflow</h1>
-              <p>
-                Lorem ipsum dolor sit amet consectetur adipisicing elit. Eveniet
-                in nam odio! Libero error itaque quasi quisquam, laboriosam
-                mollitia voluptates?
-              </p>
-            </div>
-            <CiCircleChevRight className="platform-review-icons" />
+          <div className="hero-photos">
+            {heroPhotos.map(({ id, name, image }) => (
+              <Link key={id} to={`/searchbar?category=${id}`}>
+                <img src={imageUrl(image)} alt={name} />
+              </Link>
+            ))}
           </div>
         </div>
+      </section>
 
-        <div className="frequently-asked">
-          <h1>Frequently Asked Questions</h1>
-          <h3>Find answers to common questions for both buyers and sellers.</h3>
-          <div className="question-answer">
-            <div>
-              <h2>How to create an account?</h2>
-              <p>
-                To create an account, click on the 'Sign Up' button and follow
-                the prompts. You will need to provide your name, email address,
-                and create a password.
-              </p>
-            </div>
-            <div>
-              <h2>How to place an order?</h2>
-              <p>
-                To place an order, simply find the product you want, add it to
-                your cart, and proceed to checkout. Follow the steps to enter
-                your shipping address and payment information.
-              </p>
-            </div>
-            <div>
-              <h2>How to track my order?</h2>
-              <p>
-                To track your order, go to the 'Orders' section in your account.
-                You will find the status and tracking information for each of
-                your orders.
-              </p>
-            </div>
-            <div>
-              <h2>How to contact customer support?</h2>
-              <p>
-                To contact customer support, visit our 'Contact Us' page or send
-                an email to support@example.com. Our team will be happy to
-                assist you.
-              </p>
-            </div>
-            <div>
-              <h2>How to become a seller?</h2>
-              <p>
-                To become a seller, click on the 'Sell' button and follow the
-                instructions to set up your seller account. You will need to
-                provide some basic information about your business.
-              </p>
-            </div>
-            <div>
-              <h2>How to list a product?</h2>
-              <p>
-                To list a product, go to your seller dashboard and click on the
-                'Add New Product' button. Fill in the required details, such as
-                product name, description, and price.
-              </p>
-            </div>
-            <div>
-              <h2>How to manage orders?</h2>
-              <p>
-                To manage orders, go to your seller dashboard and navigate to
-                the 'Orders' section. Here, you can view and process orders,
-                update order status, and communicate with buyers.
-              </p>
-            </div>
-            <div>
-              <h2>How to handle returns?</h2>
-              <p>
-                To handle returns, review our return policy and guidelines. If a
-                buyer requests a return, follow the instructions provided and
-                communicate with the buyer to resolve the issue.
-              </p>
-            </div>
-            <div>
-              <h2>How to leave feedback?</h2>
-              <p>
-                To leave feedback, go to the 'Orders' section in your account
-                and find the order for which you want to leave feedback. Click
-                on the 'Leave Feedback' button and follow the prompts.
-              </p>
-            </div>
-            <div>
-              <h2>How to reset password?</h2>
-              <p>
-                To reset your password, click on the 'Forgot Password' link on
-                the login page. Follow the instructions to reset your password.
-              </p>
-            </div>
-          </div>
-          <div className="questionsLeft">
-            <h1>Still have questions?</h1>
-            <p>Contact our customer support for further assistance.</p>
-            <button className="questionsLeft-contact">Contact</button>
-          </div>
+      <section className="container home-section">
+        <div className="page-title">
+          <h2>Shop by category</h2>
         </div>
+        <div className="category-tiles">
+          {categoryTiles.map(({ id, name, image }) => (
+            <Link
+              key={id}
+              className="category-tile"
+              to={`/searchbar?category=${id}`}
+            >
+              <div>
+                <img src={imageUrl(image)} alt="" loading="lazy" />
+              </div>
+              <h3>{name}</h3>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-        <div className="home-getInTouch">
-          <div className="left">
-            <h1>Get in Touch</h1>
-            <p>
-              We're here to help. Fill out the form below and we'll get back to
-              you as soon as possible.
-            </p>
+      {deals?.length !== 0 && (
+        <section className="container home-section">
+          <div className="page-title">
+            <h2>Biggest discounts</h2>
+            <Link className="text-link" to="/deals">
+              See all deals
+            </Link>
           </div>
-          <div className="right">
+          <ProductGrid products={deals?.slice(0, 8)} placeholders={8} />
+        </section>
+      )}
+
+      {!isShopLoggedIn && (
+        <section className="container home-section">
+          <div className="sell-band">
             <div>
-              <MdOutlineMail className="GetInTouch-icons" />
-              <div className="inner-div">
-                <h2>Email</h2>
-                <a href="#">shakshor123@gmail.com</a>
-              </div>
+              <h2>Have a shop of your own?</h2>
+              <p className="muted">
+                List your products, set your discounts and manage orders on
+                Zenith.
+              </p>
             </div>
-            <div>
-              <FaPhoneAlt className="GetInTouch-icons" />
-              <div className="inner-div">
-                <h2>Phone</h2>
-                <a href="#">+123 456 7890</a>
-              </div>
-            </div>
-            <div>
-              <CiLocationOn className="GetInTouch-icons" />
-              <div className="inner-div">
-                <h2>Office</h2>
-                <p>123 Main Street, New York, NY 10001</p>
-              </div>
-            </div>
+            <Link className="btn" to="/shopSignup">
+              Open a shop
+            </Link>
           </div>
+        </section>
+      )}
+
+      <section className="container home-section">
+        <div className="faq">
+          <h2>Questions</h2>
+          {questions.map(([question, answer]) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+          <p className="muted mt-5">
+            Something else? Write to{" "}
+            <a className="text-link" href="mailto:shakshor123@gmail.com">
+              shakshor123@gmail.com
+            </a>
+            .
+          </p>
         </div>
-        <Footer />
-      </div>
+      </section>
     </>
   );
-}
+};
 
 export default HomePage;
-
-// const categories = category.map((item) => item.key);
-// const subcategory = category.flatMap((item) =>
-//   item.value.map((subItem) => subItem.cat)
-// );
-// const categoryMap = {};
-
-// category.forEach((item) => {
-//   const categories = item.key.toLowerCase();
-//   const subcategories = item.value.map((subItem) =>
-//     subItem.cat.toLowerCase()
-//   );
-//   categoryMap[categories] = subcategories;
-// });
-// console.log("Category:", categories);
-// console.log("Subcategory:", subcategory);
-// console.log("Category Map:", categoryMap);
-// setCategories(categories);
-// setSubcategories(categoryMap);
-// const [categories, setCategories] = useState([]);
-// const [subcategories, setSubcategories] = useState({});
