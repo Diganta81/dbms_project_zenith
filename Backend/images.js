@@ -1,9 +1,7 @@
 const crypto = require('crypto');
-const fs = require('fs/promises');
-const path = require('path');
 const multer = require('multer');
+const db = require('./database');
 
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
 const MAX_IMAGES = 8;
 
 // Kept in memory until the rest of the request has been checked.
@@ -40,7 +38,7 @@ function imageExtension(buffer) {
   return null;
 }
 
-// Saves the uploaded images and passes their paths to work(). The files are
+// Saves the uploaded images and passes their paths to work(). They are
 // removed again if work() fails.
 async function withImages(files, work) {
   const images = (files || []).map((file) => {
@@ -48,12 +46,11 @@ async function withImages(files, work) {
     if (!extension) {
       throw Object.assign(new Error('An image must be a JPG, PNG, GIF or WEBP file.'), { code: 'BAD_IMAGE' });
     }
-    return { buffer: file.buffer, path: `uploads/${crypto.randomUUID()}.${extension}` };
+    return { data: file.buffer, name: `${crypto.randomUUID()}.${extension}` };
   });
-  const paths = images.map((image) => image.path);
+  const paths = images.map((image) => `uploads/${image.name}`);
   try {
-    if (images.length) await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    for (const image of images) await fs.writeFile(path.join(__dirname, image.path), image.buffer);
+    for (const image of images) await db.none('INSERT INTO upload (name, data) VALUES ($[name], $[data])', image);
     return await work(paths);
   } catch (error) {
     await removeImages(paths);
@@ -68,11 +65,22 @@ function withImage(file, work) {
 
 // Only removes uploads. The other images belong to the frontend.
 async function removeImages(paths) {
-  for (const image of paths) {
-    if (/^uploads\/[\w-]+\.\w+$/.test(image || '')) {
-      await fs.rm(path.join(__dirname, image), { force: true });
-    }
+  const names = paths.filter((image) => image?.startsWith('uploads/')).map((image) => image.slice('uploads/'.length));
+  if (names.length) await db.none('DELETE FROM upload WHERE name = ANY($1)', [names]);
+}
+
+// GET /uploads/:name
+async function sendImage(req, res) {
+  try {
+    const image = await db.oneOrNone('SELECT data FROM upload WHERE name = $1', [req.params.name]);
+    if (!image) return res.status(404).send('Image not found.');
+    // A name is never used twice, so browsers can keep the image.
+    res.set({ 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    res.type(imageExtension(image.data)).send(image.data);
+  } catch (error) {
+    console.error('Error loading the image', error);
+    res.status(500).send('Error loading the image.');
   }
 }
 
-module.exports = { UPLOAD_DIR, readImage, readImages, readFile, withImage, withImages, removeImages };
+module.exports = { sendImage, readImage, readImages, readFile, withImage, withImages, removeImages };

@@ -21523,3 +21523,9 @@ LEFT JOIN (
     SELECT customer_phone, COUNT(*) AS orders, SUM(revenue) AS spent, MAX(time) AS last_order
     FROM order_revenue WHERE status NOT IN ('cancelled', 'returned') GROUP BY customer_phone
 ) s ON s.customer_phone = c.phone_number;
+
+-- Uploaded images, served at /uploads/<name>.
+CREATE TABLE upload (
+    name varchar(100) PRIMARY KEY,
+    data bytea NOT NULL
+);

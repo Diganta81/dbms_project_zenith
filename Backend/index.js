@@ -5,7 +5,7 @@ const router=require('express-promise-router')();
 const cors=require('cors');
 var bcrypt = require('bcryptjs');
 const { createToken,requireCustomer,requireShop,requireLogin } = require('./auth');
-const { UPLOAD_DIR,readImage,withImage } = require('./images');
+const { sendImage,readImage,withImage } = require('./images');
 const { loginLimit } = require('./login_limit');
 const { fail,sendDbError,priceNumber,applyDiscount,validPercent,isCount } = require('./helpers');
 
@@ -634,7 +634,7 @@ app.use(express.json());
 app.use(cors());
 app.options('*',cors());
 app.use(morgan('dev'));
-app.use('/uploads',express.static(UPLOAD_DIR,{ index:false }));
+app.get('/uploads/:name',sendImage);
 app.use('/admin',require('./admin'));
 app.use(router);
 
