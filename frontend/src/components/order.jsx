@@ -76,10 +76,7 @@ const ShopOrders = () => {
       </div>
       <div>
         {orders.map((order) => (
-          <label
-            className="item-row shop-order"
-            key={`${order.id}-${order.product_id}`}
-          >
+          <label className="item-row shop-order" key={order.id}>
             <Checkbox
               checked={selected.includes(order)}
               onChange={() => toggle(order)}
@@ -89,11 +86,12 @@ const ShopOrders = () => {
               <p className="muted">{order.brand_name}</p>
               <h3>{order.product_name}</h3>
               <p className="muted">
-                Quantity {order.quantity}, ordered {formatDate(order.time)}
+                {order.variant_name && `${order.variant_name}, `}
+                quantity {order.quantity}, ordered {formatDate(order.time)}
               </p>
             </div>
-            <span className="item-row-end muted">
-              List price {formatPrice(order.price)}
+            <span className="item-row-end">
+              {formatPrice(order.unit_price * order.quantity)}
             </span>
           </label>
         ))}
