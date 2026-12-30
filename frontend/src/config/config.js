@@ -1,5 +1,7 @@
 // Set VITE_API_URL in frontend/.env to use another backend.
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+export const API_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
 
 export const NO_IMAGE = "/no-image.svg";
 
