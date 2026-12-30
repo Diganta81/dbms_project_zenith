@@ -2,27 +2,19 @@ import { PlusOutlined } from "@ant-design/icons";
 import { Button, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useData } from "./Datacontext.jsx";
 import divisions from "./division"; // Assuming you have divisions data in a separate file
 import { API_URL } from "../config/config.js";
 
 const { Option } = Select;
 
 const ShopSignupForm = () => {
-  const { isShopLoggedIn, setIsShopLoggedIn, shopLicense, setShopLicense } =
-    useData();
   const navigate = useNavigate();
-  console.log("Divisions:", divisions);
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState([]);
   const [districtOptions, setDistrictOptions] = useState([]);
   const [upzillaOptions, setUpzillaOptions] = useState([]);
-  const [requestedData, setRequestedData] = useState({});
 
   const onFinish = async (values) => {
-    console.log("Received values:", values);
-    console.log("File List:", fileList);
-    setRequestedData({});
     try {
       const response = await fetch(`${API_URL}/shopSignUp`, {
         method: "POST",
@@ -34,20 +26,25 @@ const ShopSignupForm = () => {
           license_no: values.shopLicense,
           phone_number: values.phoneNumber,
           password: values.password,
+          address: [
+            `House ${values.HouseNo}`,
+            `Road ${values.roadNo}`,
+            values.upzilla,
+            values.district,
+            values.division,
+          ].join(", "),
         }),
       });
       // message.success("Signup successful!");
       if (response.status == 200) {
-        setIsShopLoggedIn(true);
-        setShopLicense(values.shopLicense);
         navigate("/login");
         message.success("Signup successful!");
       } else {
-        message.error("Signup failed!");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error:", error);
-      console.log("ERROR faced");
+      message.error("Signup failed!");
     }
   };
 
@@ -105,7 +102,10 @@ const ShopSignupForm = () => {
       <Form.Item
         name="phoneNumber"
         label="Phone Number"
-        rules={[{ required: true, message: "Please input the phone number!" }]}
+        rules={[
+          { required: true, message: "Please input the phone number!" },
+          { pattern: /^\d{11}$/, message: "Phone number must be 11 digits" },
+        ]}
       >
         <Input />
       </Form.Item>

@@ -2,7 +2,6 @@ import { PlusOutlined } from "@ant-design/icons";
 import { Button, DatePicker, Form, Input, Select, Upload, message } from "antd";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useData } from "./Datacontext";
 import { API_URL } from "../config/config.js";
 
 const { Option } = Select;
@@ -124,8 +123,6 @@ const divisions = [
 
 const SignupForm = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, setIsLoggedIn, customerData, setCustomerData } =
-    useData();
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState([]);
   const [uploadedFiles, setUploadedFiles] = useState([]);
@@ -133,8 +130,6 @@ const SignupForm = () => {
 
   const onFinish = async (values) => {
     // Handle form submission
-    console.log("Received values:", values);
-    console.log("Uploaded files:", uploadedFiles);
     // Save form data and uploaded files
     // You can perform API call or any other logic to save the data
     try {
@@ -144,23 +139,23 @@ const SignupForm = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: values.firstName + values.lastName,
+          name: `${values.firstName} ${values.lastName}`,
           phone_number: values.phoneNumber,
+          e_mail: values.email,
+          birthday: values.dob.format("YYYY-MM-DD"),
           password: values.password,
         }),
       });
       // message.success("Signup successful!");
       if (response.status == 200) {
-        setIsLoggedIn(true);
-        setCustomerData(values);
         navigate("/login");
         message.success("Signup successful!");
       } else {
-        message.error("Signup failed!");
+        message.error(await response.text());
       }
     } catch (error) {
       console.error("Error:", error);
-      console.log("ERROR faced");
+      message.error("Signup failed!");
     }
   };
 
@@ -216,7 +211,10 @@ const SignupForm = () => {
       <Form.Item
         name="phoneNumber"
         label="Phone Number"
-        rules={[{ required: true, message: "Please input your Phone Number!" }]}
+        rules={[
+          { required: true, message: "Please input your Phone Number!" },
+          { pattern: /^\d{11}$/, message: "Phone number must be 11 digits" },
+        ]}
       >
         <Input />
       </Form.Item>
