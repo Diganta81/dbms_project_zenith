@@ -7,7 +7,7 @@ import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
 import Order from "./order.jsx";
-import { API_URL } from "../config/config.js";
+import { API_URL, imageUrl } from "../config/config.js";
 import { message } from "antd";
 const ShopProfile = () => {
   const {
@@ -222,7 +222,7 @@ const ShopProfile = () => {
                       <div key={product.id} className="shop-product-card">
                         <div className="shop-product-image">
                           <img
-                            src={product.image}
+                            src={imageUrl(product.image)}
                             alt=""
                             onClick={handleProductShow.bind(this, product)}
                           />

@@ -7,7 +7,7 @@ import "../styles/product_details.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
-import { API_URL } from "../config/config.js";
+import { API_URL, imageUrl } from "../config/config.js";
 import { Navigate } from "react-router-dom";
 const ProductDetailsPage = () => {
   const {
@@ -162,7 +162,7 @@ const ProductDetailsPage = () => {
           <h2>{brand_name}</h2>
         </div>
         <div className="top-middle-product">
-          <img src={image} alt="" />
+          <img src={imageUrl(image)} alt="" />
         </div>
         <div className="top-right-product">
           <div className="top-right-product-inner">

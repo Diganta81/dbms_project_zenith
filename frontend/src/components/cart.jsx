@@ -8,7 +8,7 @@ import "../styles/cart.css";
 import { useData } from "./Datacontext.jsx";
 import Footer from "./footer.jsx";
 import Header from "./header.jsx";
-import { API_URL } from "../config/config.js";
+import { API_URL, imageUrl } from "../config/config.js";
 const Cart = () => {
   const Navigate = useNavigate();
   const {
@@ -115,7 +115,7 @@ const Cart = () => {
               >
                 <div className="cart-product-left">
                   <div className="cart-product-image">
-                    <img src={product.image} alt="" />
+                    <img src={imageUrl(product.image)} alt="" />
                   </div>
                 </div>
                 <div className="cart-product-middle">
