@@ -289,20 +289,18 @@ router.post('/shop/signout', async (req, res) => {
 
 router.post('/shop_delete_product', async (req, res) => {
     const { product_id,shop_license } = req.body;
-    console.log(product_id);
-    console.log(shop_license);
     try{
-      const deleteQuery = 'DELETE FROM DISCOUNT WHERE product_id = $1 and shop_license=$2';
-      const values = [product_id,shop_license];
-      const result = await db_query(deleteQuery, values);
-      console.log('Row deleted successfully:', result);
+      await db.tx(async (t)=>{
+        // Take it out of open carts too, it can no longer be bought.
+        await t.none('DELETE FROM cart_product WHERE product_id=$1 and license=$2',[product_id,shop_license]);
+        await t.none('DELETE FROM discount WHERE product_id=$1 and shop_license=$2',[product_id,shop_license]);
+      });
       res.status(200).send('Row deleted successfully!');
     }
     catch(error){
-      console.error('Error deleting row:', error);
-      res.status(500).send('Error deleting row from the database.');
+      sendDbError(res,error,'Error deleting row from the database.');
     }
-})
+});
 
 
 router.get('/',async(req,res)=>{
