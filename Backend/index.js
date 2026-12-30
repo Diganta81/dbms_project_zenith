@@ -423,55 +423,68 @@ router.post('/show_orders',async(req,res)=>{
 });
 
 
+async function getCartId(customer_phone) {
+  const cart=await db.oneOrNone('select min(id) as id from cart_customer where customer_phone=$1',[customer_phone]);
+  return cart.id;
+}
+
 router.post('/add_to_cart',async(req,res)=>{
   const {customer_phone,products}=req.body;
-  let id;
-  const qu="select id from cart_customer where customer_phone=$1";
-  const pa=[customer_phone];
-  id=await db.query(qu,pa);
-  id=id[0].id;
-  for(let p of products){
-    const query1='select * from cart_product where id=$1 and product_id=$2 and license=$3';
-    let values=[id,p.product_id,p.license,p.quantity];
-    const result1 = await db.query(query1, values);
-    if(result1.length>0){
-      const query2='update cart_product set quantity=$4 where id=$1 and product_id=$2 and license=$3';
-      const result2 = await db.query(query2, values);
-      res.status(200).send('Order added to cart');
-    }
-    else{
-      const query='insert into cart_product values($1,$2,$4,$3);';
-      try {
-        const result = await db.query(query, values);
-        res.status(200).send('Order added to cart');
-      } catch (error) {
-        console.error('Error confirming order', error);
-        res.status(500).send('Order added to cart');
+  if(!Array.isArray(products) || products.length===0 || !products.every((p)=>Number.isInteger(p.quantity) && p.quantity>0)){
+    return res.status(400).send('Products with a quantity of at least 1 are required.');
+  }
+  try{
+    const id=await getCartId(customer_phone);
+    if(id===null) return res.status(404).send('Customer not found.');
+    const query=`insert into cart_product (id,product_id,license,quantity) values($1,$2,$3,$4)
+      on conflict (id,product_id,license) do update set quantity=cart_product.quantity+excluded.quantity`;
+    await db.tx(async (t)=>{
+      for(const p of products){
+        await t.none(query,[id,p.product_id,p.license,p.quantity]);
       }
-    }
+    });
+    res.status(200).send('Order added to cart');
+  }catch(error){
+    sendDbError(res,error,'Error adding to cart.');
   }
 });
 
+router.post('/update_cart',async(req,res)=>{
+  const {customer_phone,product_id,license,quantity}=req.body;
+  if(!Number.isInteger(quantity) || quantity<1){
+    return res.status(400).send('Quantity must be at least 1.');
+  }
+  try{
+    const id=await getCartId(customer_phone);
+    await db.none('update cart_product set quantity=$4 where id=$1 and product_id=$2 and license=$3',[id,product_id,license,quantity]);
+    res.status(200).send('Cart updated');
+  }catch(error){
+    sendDbError(res,error,'Error updating cart.');
+  }
+});
 
+router.post('/remove_from_cart',async(req,res)=>{
+  const {customer_phone,product_id,license}=req.body;
+  try{
+    const id=await getCartId(customer_phone);
+    await db.none('delete from cart_product where id=$1 and product_id=$2 and license=$3',[id,product_id,license]);
+    res.status(200).send('Removed from cart');
+  }catch(error){
+    sendDbError(res,error,'Error removing from cart.');
+  }
+});
 
 router.post('/show_cart',async(req,res)=>{
   const {customer_phone}=req.body;
-  console.log("customer phone:",customer_phone);
-  let id;
-  const qu="select id from cart_customer where customer_phone=$1";
-  const pa=[customer_phone];
-  id=await db.query(qu,pa);
-  const query='select * from cart_product join product on cart_product.product_id=product.id join discount on cart_product.product_id=discount.product_id where cart_product.id=$1 '
-  const val=[id[0].id];
+  const query=`select p.*,d.*,cp.* from cart_product cp join product p on cp.product_id=p.id
+    join discount d on cp.product_id=d.product_id and cp.license=d.shop_license
+    where cp.id=$1 order by cp.time,cp.product_id`;
   try{
-    const result = await db.query(query, val);
-    console.log("result",result);
-    res.status(200).send(result);
+    res.status(200).send(await db_query(query,[await getCartId(customer_phone)]));
   }
   catch(error){
-    console.error('Error showing cart', error);
-    res.status(500).send('Error showing cart from the database.');
-}
+    sendDbError(res,error,'Error showing cart from the database.');
+  }
 });
 
 
