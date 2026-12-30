@@ -25,6 +25,19 @@ async function db_query(query,params) {
     return res;
 }
 
+// Columns that are safe to send to the browser (no password hashes).
+const CUSTOMER_COLUMNS='phone_number,e_mail,gender,birtday,name,balance';
+const SHOP_COLUMNS='name,phone_number,e_mail,address,license_no';
+
+// Turn a database error into a response: messages raised by our own SQL
+// functions are shown to the user, everything else stays in the server log.
+function sendDbError(res,error,text) {
+  console.error(text, error);
+  if(error.code==='P0001') return res.status(400).send(error.message);
+  if(error.code==='23505') return res.status(409).send('Already exists.');
+  return res.status(500).send(text);
+}
+
 router.get('/products',async(req,res)=>{
   const query="SELECT * FROM product";
   const params=[];
@@ -36,43 +49,34 @@ router.get('/products',async(req,res)=>{
 
 
 router.post('/customerSignUp', async (req, res) => {
-      console.log(req.body);
-      const { name, phone_number,password} = req.body;
-      const salt = await bcrypt.hash(password,12);
-      console.log(salt);
-      const query="CALL customer_signup($1,$2,$3)";
-      const values=[name,phone_number,salt];
-      try{
-        const result=await db_query(query,values);
-        console.log(result);
-        res.status(200).send(result);
-      }
-      catch(error){
-        console.error('Error adding row:', error);
-        res.status(500).send('Error adding row to the database.');
-      }
+  const { name,phone_number,password,e_mail,birthday } = req.body;
+  if(!name || !password || !/^\d{11}$/.test(phone_number)){
+    return res.status(400).send('Name, password and an 11 digit phone number are required.');
+  }
+  try{
+    const hash = await bcrypt.hash(password,12);
+    await db_query("CALL customer_signup($1,$2,$3,$4,$5)",[name,phone_number,hash,e_mail || null,birthday || null]);
+    res.status(200).send('Signup successful');
+  }
+  catch(error){
+    sendDbError(res,error,'Error adding row to the database.');
+  }
 });
 
 router.post('/shopSignUp', async (req, res) => {
-  console.log(req.body);
-  const { name,phone_number,license_no,password} = req.body;
-  const salt = await bcrypt.hash(password,12);
-  console.log(salt);
-  const query="CALL shop_signup($1,$2,$3,$4)";
-  const values=[name,phone_number,license_no,salt];
+  const { name,phone_number,license_no,password,address } = req.body;
+  if(!name || !license_no || !password || !/^\d{11}$/.test(phone_number)){
+    return res.status(400).send('Name, license number, password and an 11 digit phone number are required.');
+  }
   try{
-    const result=await db_query(query,values);
-    const new_query="select * from shop where license_no=$3";
-    const new_result=await db_query(new_query,values);
-    console.log(new_result);
-    const query_log="insert into admin_log values($1,$2)";
-    const values_log=[name,"procedure:shop_signup"];
-    const result_log=await db_query(query_log,values_log);
-    res.status(200).send(new_result);
+    const hash = await bcrypt.hash(password,12);
+    await db_query("CALL shop_signup($1,$2,$3,$4,$5)",[name,phone_number,license_no,hash,address || null]);
+    const shop=await db_query(`select ${SHOP_COLUMNS} from shop where license_no=$1`,[license_no]);
+    await db_query("insert into admin_log values($1,$2)",[name,"procedure:shop_signup"]);
+    res.status(200).send(shop);
   }
   catch(error){
-    console.error('Error adding row:', error);
-    res.status(500).send('Error adding row to the database.');
+    sendDbError(res,error,'Error adding row to the database.');
   }
 });
 
@@ -93,70 +97,33 @@ router.post('/customerinfo',async(req,res)=>{
 })
 
 router.post('/shoplogin', async (req, res) => {
-  const { license_no,password } = (req.body);
-  console.log(req.body);
-  console.log(license_no);
-  console.log(password);
-  const login_query='SELECT get_hashed_password($1) as hash_password'; 
-  const values = [license_no, password]; 
+  const { license_no,password } = req.body;
   try {
-    const shop = await db_query(login_query, values);
-    console.log(shop);
-    if(shop){
-      const comp=await bcrypt.compare(password,shop[0].hash_password);
-      if(comp){
-        const query="select * from shop where license_no=$1";
-        const values=[license_no];
-        const shop_1=await db_query(query,values);
-        console.log('login successful', comp);
-        const query_log="insert into admin_log values($1,$2)";
-        const values_log=[shop_1[0].name,"procedure:shop_login"];
-        const result_log=await db_query(query_log,values_log);
-        res.status(200).send(shop_1);
-      }
+    const [{ hash_password }] = await db_query('SELECT get_hashed_password($1) as hash_password',[license_no]);
+    if(!password || !hash_password || !(await bcrypt.compare(password,hash_password))){
+      return res.status(401).send('Wrong license number or password.');
     }
-    else{
-      res.status(500).send('Error verifying.');
-    }
+    const shop=await db_query(`select ${SHOP_COLUMNS} from shop where license_no=$1`,[license_no]);
+    await db_query("insert into admin_log values($1,$2)",[shop[0].name,"procedure:shop_login"]);
+    res.status(200).send(shop);
   } catch (error) {
-    console.error('Error updating row:', error);
-    res.status(500).send('Error updating row to the database.');
+    sendDbError(res,error,'Error logging in to the database.');
   }
 });
 
 
 router.post('/customerlogin', async (req, res) => {
   const { phone_number,password } = req.body;
-  console.log(req.body);
-  console.log(phone_number);
-  const login_query='select log_in($1) as result'; 
-  const values = [phone_number]; 
   try {
-    const user = await db.query(login_query, values);
-    console.log(user);
-    if(user){
-      const comp=await bcrypt.compare(password,user[0].result);
-      if(comp){
-        console.log('login successful', comp);
-        const query="select * from customer where phone_number=$1";
-        const values=[phone_number];
-        const user_1=await db_query(query,values);
-        const query_log="insert into admin_log values($1,$2)";
-        const values_log=[user_1[0].name,"function:customer_login"];
-        const result_log=await db_query(query_log,values_log);
-        res.status(200).send(user_1);
-      }
-      else{
-        res.status(500).send('Error verifying.');
-      }
+    const [{ result: hash }] = await db_query('select log_in($1) as result',[phone_number]);
+    if(!password || !hash || !(await bcrypt.compare(password,hash))){
+      return res.status(401).send('Wrong phone number or password.');
     }
-    else{
-      console.log('login unsuccessful',comp);
-      res.status(300).send('login failed');
-    }
+    const user=await db_query(`select ${CUSTOMER_COLUMNS} from customer where phone_number=$1`,[phone_number]);
+    await db_query("insert into admin_log values($1,$2)",[user[0].name,"function:customer_login"]);
+    res.status(200).send(user);
   } catch (error) {
-    console.error('Error logging in', error);
-    res.status(500).send('Error logging in to the database.');
+    sendDbError(res,error,'Error logging in to the database.');
   }
 });
 
