@@ -204,7 +204,8 @@ CREATE TABLE "public"."customer" (
   "birtday" date,
   "name" varchar(200) COLLATE "pg_catalog"."default",
   "hash_password" varchar(1000) COLLATE "pg_catalog"."default",
-  "balance" int4 DEFAULT 100000
+  "balance" int4 DEFAULT 100000,
+  "image" varchar(350) COLLATE "pg_catalog"."default"
 )
 ;
 
@@ -20215,7 +20216,8 @@ CREATE TABLE "public"."shop" (
   "address" varchar(255) COLLATE "pg_catalog"."default",
   "license_no" varchar(30) COLLATE "pg_catalog"."default" NOT NULL,
   "hash_password" varchar(250) COLLATE "pg_catalog"."default",
-  "password" varchar(255) COLLATE "pg_catalog"."default"
+  "password" varchar(255) COLLATE "pg_catalog"."default",
+  "image" varchar(350) COLLATE "pg_catalog"."default"
 )
 ;
 
