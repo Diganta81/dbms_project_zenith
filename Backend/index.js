@@ -634,6 +634,7 @@ app.use(morgan('dev'));
 app.get('/uploads/:name',sendImage);
 app.use('/admin',require('./admin'));
 app.use(require('./recommend'));
+app.use(require('./notifications'));
 app.use(router);
 
 

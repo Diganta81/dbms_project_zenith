@@ -126,6 +126,9 @@
 .product-suggestions {
   margin-top: 64px;
 }
-.product-info > .compare-link {
+.product-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
   margin-top: 8px;
 }

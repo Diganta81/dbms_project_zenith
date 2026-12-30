@@ -38,7 +38,9 @@ test('running it again changes nothing', async () => {
 });
 
 test('a database from before schema_migration only gets the new files', async () => {
-  await db.multi('DROP TABLE schema_migration; DROP TABLE upload');
+  await db.multi(`DROP TABLE schema_migration, upload, product_watch, notification;
+    DROP FUNCTION notify_order_status, notify_refund, notify_watchers CASCADE;
+    DROP PROCEDURE remind_cart`);
   await migrate();
   assert.deepEqual(await applied(), files);
   assert.ok(await db.one("SELECT to_regclass('upload') AS name"));
