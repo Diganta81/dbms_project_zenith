@@ -307,10 +307,29 @@ router.get('/productsundersubcategory',async(req,res)=>{
 
 });
 
+// The biggest discount of every subcategory, best first.
+router.get('/deals',async(req,res)=>{
+  const query=`select * from (
+      select p.*,d.*,
+        1-d.discounted_price::numeric/nullif(substring(p.price from '[0-9]+')::numeric,0) as saving,
+        row_number() over (partition by pc.s_id
+          order by d.discounted_price::numeric/nullif(substring(p.price from '[0-9]+')::numeric,0),p.id) as place
+      from product p join discount d on d.product_id=p.id join product_category pc on pc.product_id=p.id
+      where d.availability) best
+    where place=1 and saving>0 order by saving desc limit 48`;
+  try{
+    res.status(200).json(await db_query(query,[]));
+  }
+  catch(error){
+    sendDbError(res,error,'Error loading deals from the database.');
+  }
+});
+
 router.post('/productsundersubcategory',async(req,res)=>{
   // Names such as "casual shoes" exist under several categories, so use the id.
+  // The id of a main category returns the products of all its subcategories.
   const {sub_id}=req.body;
-  const query="select p.*,d.* from product_category pc join product p on pc.product_id=p.id join discount d on d.product_id=p.id where pc.s_id=$1";
+  const query="select p.*,d.* from product_category pc join product p on pc.product_id=p.id join discount d on d.product_id=p.id where pc.s_id in (select sub_id from category where sub_id=$1 or category=$1)";
   try{
     res.status(200).json(await db_query(query,[sub_id]));
   }
