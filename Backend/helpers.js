@@ -40,4 +40,9 @@ function isCount(value) {
   return /^\d{1,7}$/.test(String(value ?? ''));
 }
 
-module.exports = { fail, sendDbError, priceNumber, applyDiscount, validPercent, isCount };
+// What a product list needs: product p, its discount d, and whether the customer
+// has to choose a variant.
+const LISTING_COLUMNS = `p.*, d.*, EXISTS (SELECT 1 FROM product_variant v
+  WHERE v.product_id = d.product_id AND v.shop_license = d.shop_license) AS has_variants`;
+
+module.exports = { LISTING_COLUMNS, fail, sendDbError, priceNumber, applyDiscount, validPercent, isCount };

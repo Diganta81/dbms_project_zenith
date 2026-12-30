@@ -123,3 +123,9 @@
   margin-top: 12px;
   color: var(--primary);
 }
+.product-suggestions {
+  margin-top: 64px;
+}
+.product-info > .compare-link {
+  margin-top: 8px;
+}

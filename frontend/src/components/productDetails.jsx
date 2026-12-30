@@ -6,9 +6,17 @@ import { apiGet, apiPost } from "../config/api.js";
 import { imageUrl, showNoImage } from "../config/config.js";
 import { isInStock, priceNumber } from "../config/format.js";
 import { readDescription, readSpecification } from "../config/html.js";
+import {
+  loadBoughtTogether,
+  loadSimilar,
+  loadViewed,
+} from "../config/recommend.js";
+import { addViewed } from "../config/savedProducts.js";
 import "../styles/product_details.css";
+import CompareButton from "./CompareButton.jsx";
 import { useData } from "./Datacontext.jsx";
 import Price from "./Price.jsx";
+import ProductRow from "./ProductRow.jsx";
 
 const ProductDetailsPage = () => {
   const { customerData, isLoggedIn, isShopLoggedIn } = useData();
@@ -65,6 +73,13 @@ const ProductDetailsPage = () => {
       current = false;
     };
   }, [id, shop_license]);
+
+  useEffect(() => {
+    if (!product) return;
+    addViewed(product);
+    // A suggestion opens on the same page, so Layout does not scroll up.
+    window.scrollTo(0, 0);
+  }, [product]);
 
   const description = useMemo(
     () => readDescription(product?.description),
@@ -242,6 +257,8 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
+          <CompareButton product={product} className="compare-link" />
+
           {inStock && stock <= 5 && (
             <p className="product-stock">Only {stock} left in stock</p>
           )}
@@ -327,6 +344,25 @@ const ProductDetailsPage = () => {
           </section>
         )}
       </div>
+
+      <ProductRow
+        className="product-suggestions"
+        title="Frequently bought together"
+        load={loadBoughtTogether}
+        product={product}
+      />
+      <ProductRow
+        className="product-suggestions"
+        title="Similar products"
+        load={loadSimilar}
+        product={product}
+      />
+      <ProductRow
+        className="product-suggestions"
+        title="Recently viewed"
+        load={loadViewed}
+        product={product}
+      />
     </div>
   );
 };

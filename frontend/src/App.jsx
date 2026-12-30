@@ -9,6 +9,7 @@ import AccountLayout from "./components/AccountLayout.jsx";
 import AfterSignUp from "./components/afterSignup.jsx";
 import AddProduct from "./components/add_product.jsx";
 import Cart from "./components/cart.jsx";
+import Compare from "./components/compare.jsx";
 import CustomerProfile from "./components/customerProfile.jsx";
 import { DataProvider, useData } from "./components/Datacontext.jsx";
 import HomePage from "./components/home_page.jsx";
@@ -56,6 +57,7 @@ const App = () => (
           <Route path="/searchbar" element={<ProductDisplay />} />
           <Route path="/deals" element={<ProductDisplay deals />} />
           <Route path="/productDetails" element={<ProductDetails />} />
+          <Route path="/compare" element={<Compare />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/payment" element={customer(<Payment />)} />
 
