@@ -243,7 +243,7 @@ router.post('/shop/add_product', requireShop, readImage, async (req, res) => {
 
 router.post('/shop_show_products', requireShop,async(req,res)=>{
   const license_No=req.user.id;
-  const query="select d.discount,d.availability,p.product_name,p.brand_name,p.price,p.id,p.image from (select * from shop  where license_no=$1) s join discount d on s.license_no=d.shop_license join product p on d.product_id=p.id";
+  const query="select d.discount,d.discounted_price,d.availability,p.product_name,p.brand_name,p.price,p.id,p.image from (select * from shop  where license_no=$1) s join discount d on s.license_no=d.shop_license join product p on d.product_id=p.id";
   const values = [license_No];
   try{
     const result=await db_query(query,values);
