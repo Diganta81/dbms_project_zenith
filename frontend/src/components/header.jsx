@@ -8,6 +8,7 @@ import { apiGet } from "../config/api.js";
 import "../styles/header.css";
 import CategoryMenu from "./categoryMenu.jsx";
 import { useData } from "./Datacontext.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 
 const Header = () => {
   const {
@@ -96,6 +97,7 @@ const Header = () => {
         </form>
 
         <div className="header-icons">
+          {isLoggedIn && <NotificationBell />}
           {isLoggedIn && (
             <Link to="/cart" aria-label="Cart" title="Cart">
               <FiShoppingBag />

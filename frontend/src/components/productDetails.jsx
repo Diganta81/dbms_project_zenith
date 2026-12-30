@@ -17,6 +17,7 @@ import CompareButton from "./CompareButton.jsx";
 import { useData } from "./Datacontext.jsx";
 import Price from "./Price.jsx";
 import ProductRow from "./ProductRow.jsx";
+import WatchButton from "./WatchButton.jsx";
 
 const ProductDetailsPage = () => {
   const { customerData, isLoggedIn, isShopLoggedIn } = useData();
@@ -257,7 +258,12 @@ const ProductDetailsPage = () => {
             </div>
           )}
 
-          <CompareButton product={product} className="compare-link" />
+          <div className="product-links">
+            <CompareButton product={product} className="compare-link" />
+            {!isShopLoggedIn && (
+              <WatchButton product={product} inStock={inStock} />
+            )}
+          </div>
 
           {inStock && stock <= 5 && (
             <p className="product-stock">Only {stock} left in stock</p>
