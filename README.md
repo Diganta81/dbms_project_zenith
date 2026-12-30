@@ -14,6 +14,9 @@ much of the work is done by PostgreSQL procedures and triggers.
 - Sign up and log in with a phone number
 - Browse by category, search, sort by price and filter by brand
 - See the biggest discounts on the Deals page
+- Compare 2 to 4 products side by side
+- Suggestions: similar products, bought together, recently viewed, and
+  recommendations from earlier orders
 - Cart, checkout and payment from the Zenith balance
 - Order history, payment history and product reviews
 
@@ -46,6 +49,7 @@ much of the work is done by PostgreSQL procedures and triggers.
 Backend/              API
   index.js            all routes
   admin/              routes of the admin dashboard
+  recommend.js        comparison and recommendations
   auth.js             login tokens
   images.js           image uploads
   zenith_final.sql    the whole database, for a new installation
