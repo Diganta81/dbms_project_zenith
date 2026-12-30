@@ -34,7 +34,9 @@ router.get('/overview', route('load the numbers', async (req) => {
       FROM generate_series(date_trunc($3, $1::timestamp), $2::timestamp - interval '1 day', ('1 ' || $3)::interval) bucket
       LEFT JOIN order_revenue o ON date_trunc($3, o.time) = bucket AND o.time >= $1::timestamp
       GROUP BY bucket ORDER BY bucket`, [from, until, unit]),
-    db.any('SELECT status, COUNT(*)::int AS orders FROM orders WHERE time >= $1 AND time < $2 GROUP BY status', [from, until]),
+    db.any(`
+      SELECT status, COUNT(*)::int AS orders FROM orders WHERE time >= $1 AND time < $2 GROUP BY status
+      ORDER BY array_position(ARRAY['pending', 'confirmed', 'shipped', 'delivered', 'cancelled', 'returned'], status::text)`, [from, until]),
     db.any(`
       SELECT p.id AS product_id, p.product_name, p.image, SUM(i.quantity)::int AS sold, SUM(i.quantity * i.unit_price) AS sales
       FROM order_item i JOIN orders o ON o.id = i.order_id JOIN product p ON p.id = i.product_id
