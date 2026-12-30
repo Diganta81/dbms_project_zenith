@@ -51,6 +51,7 @@ const Cart = () => {
     changeCart("/update_cart", {
       product_id: product.product_id,
       license: product.license,
+      variant_id: product.variant_id,
       quantity: product.quantity + change,
     });
 
@@ -58,6 +59,7 @@ const Cart = () => {
     changeCart("/remove_from_cart", {
       product_id: product.product_id,
       license: product.license,
+      variant_id: product.variant_id,
     });
 
   if (!isLoggedIn || products?.length === 0) {
@@ -102,7 +104,7 @@ const Cart = () => {
             {products.map((product) => (
               <div
                 className="item-row cart-product"
-                key={`${product.product_id}-${product.license}`}
+                key={`${product.product_id}-${product.license}-${product.variant_id}`}
               >
                 <img
                   src={imageUrl(product.image)}
@@ -111,6 +113,9 @@ const Cart = () => {
                 />
                 <div>
                   <h3>{product.product_name}</h3>
+                  {product.variant_name && (
+                    <p className="muted">{product.variant_name}</p>
+                  )}
                   <Price product={product} />
                   <div className="cart-product-actions">
                     <div className="stepper cart-product-quantity">
@@ -126,6 +131,7 @@ const Cart = () => {
                       <button
                         type="button"
                         aria-label="More"
+                        disabled={product.quantity >= product.stock}
                         onClick={() => changeQuantity(product, 1)}
                       >
                         <FiPlus />

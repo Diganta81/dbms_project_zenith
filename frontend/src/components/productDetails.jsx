@@ -1,32 +1,14 @@
-import { Form, Input, Rate, message } from "antd";
+import { Form, Input, Radio, Rate, message } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { apiPost } from "../config/api.js";
+import { apiGet, apiPost } from "../config/api.js";
 import { imageUrl, showNoImage } from "../config/config.js";
+import { isInStock, priceNumber } from "../config/format.js";
+import { readDescription, readSpecification } from "../config/html.js";
 import "../styles/product_details.css";
 import { useData } from "./Datacontext.jsx";
 import Price from "./Price.jsx";
-
-const parseHtml = (html) =>
-  new DOMParser().parseFromString(html || "", "text/html");
-
-const textOf = (element) => element?.textContent.trim() || "";
-
-// The database stores these as HTML from another site. Only the text is used,
-// so nothing in it can run on our page.
-const readDescription = (html) =>
-  [...parseHtml(html).querySelectorAll("p, li")]
-    .map(textOf)
-    .filter((text, index, all) => text && all.indexOf(text) === index);
-
-const readSpecification = (html) =>
-  [...parseHtml(html).querySelectorAll(".index-row")]
-    .map((row) => [
-      textOf(row.querySelector(".index-rowKey")),
-      textOf(row.querySelector(".index-rowValue")),
-    ])
-    .filter(([key, value]) => key && value && value !== "NA");
 
 const ProductDetailsPage = () => {
   const { customerData, isLoggedIn, isShopLoggedIn } = useData();
@@ -39,10 +21,16 @@ const ProductDetailsPage = () => {
   const [form] = Form.useForm();
   const [reviews, setReviews] = useState([]);
   const [quantity, setQuantity] = useState(1);
+  const [options, setOptions] = useState({ images: [], variants: [] });
+  const [variantId, setVariantId] = useState();
+  const [photo, setPhoto] = useState(); // the main image when empty
 
   useEffect(() => {
     setQuantity(1);
     setReviews([]);
+    setOptions({ images: [], variants: [] });
+    setVariantId(undefined);
+    setPhoto(undefined);
     if (!id) return undefined;
     let current = true;
     const loadReviews = async () => {
@@ -59,7 +47,20 @@ const ProductDetailsPage = () => {
         console.error("Error loading reviews:", error);
       }
     };
+    const loadOptions = async () => {
+      try {
+        const query = new URLSearchParams({ product_id: id, shop_license });
+        const response = await apiGet(`/product_options?${query}`);
+        if (response.status === 200) {
+          const result = await response.json();
+          if (current) setOptions(result);
+        }
+      } catch (error) {
+        console.error("Error loading the options:", error);
+      }
+    };
     loadReviews();
+    loadOptions();
     return () => {
       current = false;
     };
@@ -80,7 +81,17 @@ const ProductDetailsPage = () => {
     ? reviews.reduce((sum, review) => sum + Number(review.rating), 0) /
       reviews.length
     : 0;
-  const inStock = product.availability !== false;
+  const { images, variants } = options;
+  const variant = variants.find((item) => item.id === variantId);
+  // The number in "product" can be old, so prefer the one just loaded.
+  const stock = variant ? variant.stock : (options.stock ?? product.stock);
+  const inStock = isInStock({ availability: product.availability, stock });
+  const shown = variant?.price_extra
+    ? {
+        price: Number(product.price.replace(/\D/g, "")) + variant.price_extra,
+        discounted_price: priceNumber(product) + variant.price_extra,
+      }
+    : product;
 
   const handleAddToCart = async () => {
     if (!isLoggedIn) {
@@ -88,9 +99,20 @@ const ProductDetailsPage = () => {
       navigate("/login");
       return;
     }
+    if (variants.length && !variant) {
+      message.info("Please choose an option first");
+      return;
+    }
     try {
       const response = await apiPost("/add_to_cart", {
-        products: [{ product_id: id, license: shop_license, quantity }],
+        products: [
+          {
+            product_id: id,
+            license: shop_license,
+            variant_id: variantId,
+            quantity,
+          },
+        ],
       });
       if (response.status === 200) {
         message.success("Product added to cart");
@@ -134,12 +156,30 @@ const ProductDetailsPage = () => {
   return (
     <div className="container page">
       <div className="product-top">
-        <img
-          className="product-photo"
-          src={imageUrl(product.image)}
-          onError={showNoImage}
-          alt={product.product_name}
-        />
+        <div>
+          <img
+            key={photo}
+            className="product-photo"
+            src={imageUrl(photo || product.image)}
+            onError={showNoImage}
+            alt={product.product_name}
+          />
+          {images.length > 0 && (
+            <div className="product-gallery">
+              {[product.image, ...images].map((image, index) => (
+                <button
+                  key={image}
+                  type="button"
+                  aria-label={`Photo ${index + 1}`}
+                  className={(photo || product.image) === image ? "active" : ""}
+                  onClick={() => setPhoto(image)}
+                >
+                  <img src={imageUrl(image)} onError={showNoImage} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="product-info">
           <p className="muted">{product.brand_name}</p>
           <h1>{product.product_name}</h1>
@@ -151,7 +191,25 @@ const ProductDetailsPage = () => {
                 : "No reviews yet"}
             </span>
           </div>
-          <Price product={product} />
+          <Price product={shown} />
+          {variants.length > 0 && (
+            <div className="product-variants">
+              <h2>Options</h2>
+              <Radio.Group
+                optionType="button"
+                value={variantId}
+                onChange={(event) => {
+                  setVariantId(event.target.value);
+                  setQuantity(1);
+                }}
+                options={variants.map(({ id: value, name, stock: left }) => ({
+                  value,
+                  label: name,
+                  disabled: left === 0,
+                }))}
+              />
+            </div>
+          )}
           {!isShopLoggedIn && (
             <div className="product-buy">
               <div className="stepper">
@@ -167,6 +225,7 @@ const ProductDetailsPage = () => {
                 <button
                   type="button"
                   aria-label="More"
+                  disabled={!inStock || quantity >= stock}
                   onClick={() => setQuantity(quantity + 1)}
                 >
                   <FiPlus />
@@ -181,6 +240,10 @@ const ProductDetailsPage = () => {
                 {inStock ? "Add to cart" : "Out of stock"}
               </button>
             </div>
+          )}
+
+          {inStock && stock <= 5 && (
+            <p className="product-stock">Only {stock} left in stock</p>
           )}
 
           {description.length > 0 && (

@@ -2,12 +2,14 @@ import { message } from "antd";
 import { Link, useNavigate } from "react-router-dom";
 import { apiPost } from "../config/api.js";
 import { imageUrl, showNoImage } from "../config/config.js";
+import { isInStock } from "../config/format.js";
 import { useData } from "./Datacontext.jsx";
 import Price from "./Price.jsx";
 
 const ProductCard = ({ product }) => {
   const { isLoggedIn, isShopLoggedIn } = useData();
   const navigate = useNavigate();
+  const inStock = isInStock(product);
 
   const handleAddToCart = async () => {
     if (!isLoggedIn) {
@@ -61,14 +63,23 @@ const ProductCard = ({ product }) => {
         <h3>{product.product_name}</h3>
         <Price product={product} />
       </Link>
-      {!isShopLoggedIn && (
+      {!isShopLoggedIn && inStock && product.has_variants && (
+        <Link
+          className="btn btn-outline btn-small add-to-cart"
+          to="/productDetails"
+          state={{ product }}
+        >
+          Choose option
+        </Link>
+      )}
+      {!isShopLoggedIn && !(inStock && product.has_variants) && (
         <button
           type="button"
           className="btn btn-outline btn-small add-to-cart"
-          disabled={product.availability === false}
+          disabled={!inStock}
           onClick={handleAddToCart}
         >
-          {product.availability === false ? "Out of stock" : "Add to cart"}
+          {inStock ? "Add to cart" : "Out of stock"}
         </button>
       )}
     </article>

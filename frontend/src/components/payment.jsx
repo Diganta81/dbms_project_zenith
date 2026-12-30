@@ -58,7 +58,7 @@ const Checkout = () => {
         const { balance } = await response.json();
         setCustomerData([{ ...customer, balance }]);
         message.success("Order placed");
-        navigate("/paymentHistory");
+        navigate("/orderHistory");
       } else {
         message.error(await response.text());
       }
@@ -157,7 +157,7 @@ const Checkout = () => {
               {products.map((product) => (
                 <div
                   className="item-row"
-                  key={`${product.product_id}-${product.license}`}
+                  key={`${product.product_id}-${product.license}-${product.variant_id}`}
                 >
                   <img
                     src={imageUrl(product.image)}
@@ -166,7 +166,10 @@ const Checkout = () => {
                   />
                   <div>
                     <h3>{product.product_name}</h3>
-                    <p className="muted">Quantity {product.quantity}</p>
+                    <p className="muted">
+                      {product.variant_name && `${product.variant_name}, `}
+                      quantity {product.quantity}
+                    </p>
                   </div>
                   <span className="item-row-end">
                     {formatPrice(priceNumber(product) * product.quantity)}
