@@ -1,7 +1,7 @@
 # Zenith backend
 
 Express API for the Zenith online shop, using PostgreSQL 16. The React
-frontend is on the `master` branch.
+frontend is in `../frontend`.
 
 ## Setup
 

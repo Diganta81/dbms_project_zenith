@@ -1,7 +1,7 @@
 # Zenith frontend
 
-React + Vite frontend for the Zenith online shop. The API is on the `backend`
-branch and must be running first.
+React + Vite frontend for the Zenith online shop. The API in `../Backend`
+must be running first.
 
 ## Setup
 

@@ -1,0 +1,100 @@
+# Zenith
+
+Zenith is an online shop where many shops sell clothing, accessories, beauty
+and home products. Customers browse, order and review products. Shops manage
+their own products, discounts and orders. It was made as a database project, so
+much of the work is done by PostgreSQL procedures and triggers.
+
+## Features
+
+**Customers**
+
+- Sign up and log in with a phone number
+- Browse by category, search, sort by price and filter by brand
+- See the biggest discounts on the Deals page
+- Cart, checkout and payment from the Zenith balance
+- Order history, payment history and product reviews
+
+**Shops**
+
+- Sign up and log in with a license number
+- Add products with a photo, change stock and discount, delete products
+- Confirm the orders of customers
+
+## Built with
+
+| Part     | Tools                                             |
+| -------- | ------------------------------------------------- |
+| Frontend | React 18, Vite, React Router, Ant Design, Tailwind |
+| Backend  | Node.js, Express, pg-promise, JSON Web Tokens     |
+| Database | PostgreSQL 16                                     |
+
+## Folders
+
+```
+Backend/              API
+  index.js            all routes
+  auth.js             login tokens
+  images.js           image uploads
+  zenith_final.sql    the whole database, for a new installation
+  migrations/         changes for a database that already exists
+frontend/             website
+  src/components/     pages and their parts
+  src/config/         API calls, colours and price formats
+  src/styles/         styles (theme.css is shared by every page)
+```
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 18 or newer and
+[PostgreSQL](https://www.postgresql.org/download/) 16.
+
+**1. Create the database**
+
+```
+cd Backend
+createdb -U postgres Test
+psql -U postgres -d Test -f zenith_final.sql
+```
+
+If you already have an older Zenith database, follow the migration steps in
+[Backend/README.md](Backend/README.md) instead.
+
+**2. Start the API**
+
+```
+npm install
+cp .env.example .env
+```
+
+Open `.env` and fill in `DB_PASSWORD` and `JWT_SECRET`. The file shows the
+command that creates a secret. Then:
+
+```
+npm start
+```
+
+The API runs on http://localhost:3000.
+
+**3. Start the website**
+
+In a second terminal, from the main folder:
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Working on the project
+
+- Never commit `Backend/.env`. It holds the database password.
+- For a database change, add a numbered file to `Backend/migrations/` and make
+  the same change in `Backend/zenith_final.sql`.
+- Use the colours and classes in `frontend/src/styles/theme.css`, so all pages
+  keep the same look.
+
+More details: [backend](Backend/README.md) and [frontend](frontend/README.md).
+Photo credits: [CREDITS.md](frontend/public/images/stock/CREDITS.md).
