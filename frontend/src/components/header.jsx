@@ -29,6 +29,7 @@ const Header = ({ userPage }) => {
     setShowSubMenu,
     categoryData,
     setCategoryData,
+    setSubcategoryClicked,
   } = useData();
   const [isUserIconHovered, setIsUserIconHovered] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -47,7 +48,6 @@ const Header = ({ userPage }) => {
 
   const handleSearch = async () => {
     try {
-      console.log("Search term:", searchTerm);
       // Adjust the API endpoint accordingly
       const response = await fetch(`${API_URL}/searchbar`, {
         method: "POST",
@@ -60,10 +60,8 @@ const Header = ({ userPage }) => {
       if (response.status === 200) {
         const searchResults = await response.json();
         setShowProduct(searchResults);
+        setSubcategoryClicked(false);
         setSearchText(searchTerm);
-
-        console.log(typeof searchResults);
-        console.log("searchResults:", searchResults);
         // Navigate to the search results page with the products as a prop
         // navigate("/searchbar", { state: { products: searchResults } });
         navigate("/searchbar");
@@ -84,7 +82,9 @@ const Header = ({ userPage }) => {
   };
 
   const handleUserProfileClick = () => {
-    if (isLoggedIn) {
+    if (isShopLoggedIn) {
+      navigate("/shopProfile");
+    } else if (isLoggedIn) {
       navigate("/customerProfile");
     } else {
       message.error("Please login first");
@@ -136,6 +136,7 @@ const Header = ({ userPage }) => {
             placeholder=""
             value={searchTerm}
             onChange={handleSearchTermChange}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
           />
           <IoSearch onClick={handleSearch} className="header-search-logo" />
         </div>

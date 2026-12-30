@@ -19,20 +19,17 @@ const ProductDisplay = () => {
     searchText,
     setSearchText,
   } = useData();
-  console.log("inside product display component", subProducts);
   if (subcategoryClicked) {
     products = subProducts;
   } else {
     products = showProduct;
   }
-  console.log("products", products);
   const handleBackButtonClick = () => {
     setShowProduct([]);
     setClickedSubcategory("");
     // setProductsundersubcategory([]);
     navigate("/");
   };
-  console.log(products);
   return (
     <div className="product-display-outer">
       <Header />
@@ -43,7 +40,7 @@ const ProductDisplay = () => {
         >
           Back
         </button>
-        <h1>SEARCH RESULTS FOR "{searchText}"</h1>
+        <h1>SEARCH RESULTS FOR &quot;{searchText}&quot;</h1>
         <div className="filter-search-result">
           <CiFilter />
           <p>FILTER</p>
@@ -51,8 +48,12 @@ const ProductDisplay = () => {
       </div>
 
       <div className="product-display">
-        {products.map((product, index) => (
-          <ProductCard key={index} product={product} />
+        {products.length === 0 && <p>No products found</p>}
+        {products.map((product) => (
+          <ProductCard
+            key={`${product.product_id}-${product.shop_license}`}
+            product={product}
+          />
         ))}
       </div>
       <Footer />

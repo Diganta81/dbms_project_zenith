@@ -115,13 +115,12 @@ const CategoryDropdown = () => {
     setsubProducts,
     subcategoryClicked,
     setSubcategoryClicked,
+    setSearchText,
   } = useData();
   const navigate = useNavigate();
   const categories = categoryData;
   const handleClick = async (category, subcategory, id) => {
     setSubcategoryClicked(true);
-    console.log("Category clicked:", category);
-    console.log("Subcategory clicked:", subcategory);
     try {
       const response = await fetch(
         `${API_URL}/productsundersubcategory`,
@@ -130,15 +129,14 @@ const CategoryDropdown = () => {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ subcategoryName: subcategory }),
+          body: JSON.stringify({ sub_id: id }),
         }
       );
 
       if (response.status === 200) {
         const subcategoryResults = await response.json();
         setsubProducts(subcategoryResults);
-        console.log("Subcategory results1:", typeof subcategoryResults);
-        console.log("Subcategory results1:", subcategoryResults);
+        setSearchText(`${category}: ${subcategory}`);
         navigate("/searchbar");
       }
     } catch (err) {
@@ -155,7 +153,7 @@ const CategoryDropdown = () => {
               <Menu.Item
                 key={subcategory.id}
                 onClick={() =>
-                  handleClick(category.key, subcategory.cat, subcategory.name)
+                  handleClick(category.key, subcategory.cat, subcategory.id)
                 }
               >
                 {subcategory.cat}
