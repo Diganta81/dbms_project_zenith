@@ -1,0 +1,40 @@
+// Calls to the Gemini API of Google. Without GEMINI_API_KEY everything else on
+// the website keeps working.
+const URL_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+const EMBEDDING_MODEL = 'gemini-embedding-2';
+const SIZE = 768;
+
+const hasGemini = () => Boolean(process.env.GEMINI_API_KEY);
+
+async function call(path, body, timeout) {
+  const response = await fetch(`${URL_BASE}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeout),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw Object.assign(new Error(`Gemini answered ${response.status}: ${text.slice(0, 300)}`), { geminiStatus: response.status });
+  }
+  return response.json();
+}
+
+// One vector (Float32Array of length 1) for every text, in the same order.
+async function embed(texts, timeout = 30000) {
+  const { embeddings } = await call(`${EMBEDDING_MODEL}:batchEmbedContents`, {
+    requests: texts.map((text) => ({
+      model: `models/${EMBEDDING_MODEL}`,
+      content: { parts: [{ text }] },
+      outputDimensionality: SIZE,
+    })),
+  }, timeout);
+  if (embeddings?.length !== texts.length) throw new Error('Gemini did not answer for every text.');
+  return embeddings.map(({ values }) => {
+    if (values?.length !== SIZE) throw new Error('Gemini sent a vector of the wrong size.');
+    const length = Math.hypot(...values) || 1;
+    return Float32Array.from(values, (value) => value / length);
+  });
+}
+
+module.exports = { hasGemini, embed };
