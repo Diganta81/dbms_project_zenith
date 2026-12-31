@@ -7,6 +7,7 @@ var bcrypt = require('bcryptjs');
 const { createToken,requireCustomer,requireShop,requireLogin } = require('./auth');
 const { sendImage,readImage,withImage } = require('./images');
 const { loginLimit } = require('./login_limit');
+const { updateEmbeddings } = require('./embeddings');
 const { fail,sendDbError,priceNumber,applyDiscount,validPercent,isCount,LISTING_COLUMNS } = require('./helpers');
 
 
@@ -358,18 +359,6 @@ router.get('/product_options',async(req,res)=>{
   }
 });
 
-router.post('/searchbar',async(req,res)=>{
-  const text="%"+String(req.body.text ?? '').toUpperCase()+"%";
-  const query=`select ${LISTING_COLUMNS},s.name as shop_name from product p join discount d on d.product_id=p.id join shop s on s.license_no=d.shop_license where upper(p.product_name) like $1`;
-  try{
-    res.status(200).json(await db_query(query,[text]));
-  }
-  catch(error){
-    sendDbError(res,error,'Error searching the database.');
-  }
-});
-
-
 router.post('/order', requireCustomer,async(req,res)=>{
   const {products}=req.body;
   const customer_phone=req.user.id;
@@ -634,6 +623,7 @@ app.use(morgan('dev'));
 app.get('/uploads/:name',sendImage);
 app.use('/admin',require('./admin'));
 app.use(require('./recommend'));
+app.use(require('./search').router);
 app.use(require('./notifications'));
 app.use(router);
 
@@ -642,6 +632,7 @@ const PORT=process.env.PORT || 3000;
 if(require.main===module){
   app.listen(PORT,()=>{
     console.log(`Server is listening on port ${PORT}`);
+    updateEmbeddings({ log: console.log }).catch((error)=>console.error('Smart search:',error.message));
   });
 }
 

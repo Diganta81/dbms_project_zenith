@@ -38,7 +38,7 @@ test('running it again changes nothing', async () => {
 });
 
 test('a database from before schema_migration only gets the new files', async () => {
-  await db.multi(`DROP TABLE schema_migration, upload, product_watch, notification;
+  await db.multi(`DROP TABLE schema_migration, upload, product_watch, notification, product_embedding;
     DROP FUNCTION notify_order_status, notify_refund, notify_watchers CASCADE;
     DROP PROCEDURE remind_cart`);
   await migrate();

@@ -90,6 +90,12 @@ const ProductDisplay = ({ deals = false }) => {
     return sorters[sort] ? list.sort(sorters[sort]) : list;
   }, [products, brand, sort]);
 
+  // Related products get their own heading below the exact results.
+  const main = visible?.filter((product) => !product.related);
+  const related = visible?.filter((product) => product.related) || [];
+  const split = main?.length > 0 && related.length > 0;
+  const first = split ? main : visible;
+
   let title = `Results for “${query}”`;
   if (deals) title = "Deals";
   else if (category) title = categoryName(categoryData, category);
@@ -101,7 +107,7 @@ const ProductDisplay = ({ deals = false }) => {
           <h1>{title}</h1>
           <p className="muted">
             {visible
-              ? `${visible.length} ${visible.length === 1 ? "product" : "products"}`
+              ? `${first.length} ${first.length === 1 ? "product" : "products"}`
               : "Loading products"}
           </p>
         </div>
@@ -148,10 +154,10 @@ const ProductDisplay = ({ deals = false }) => {
           linkText="See the deals"
         />
       ) : (
-        <ProductGrid products={visible?.slice(0, shown)} />
+        <ProductGrid products={first?.slice(0, shown)} />
       )}
 
-      {visible?.length > shown && (
+      {first?.length > shown && (
         <div className="show-more">
           <button
             type="button"
@@ -161,6 +167,15 @@ const ProductDisplay = ({ deals = false }) => {
             Show more products
           </button>
         </div>
+      )}
+
+      {split && (
+        <section className="related-products">
+          <div className="page-title">
+            <h2>Related products</h2>
+          </div>
+          <ProductGrid products={related.slice(0, 12)} />
+        </section>
       )}
     </div>
   );

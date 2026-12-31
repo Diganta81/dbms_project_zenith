@@ -9,6 +9,8 @@
   "scripts": {
     "start": "node index.js",
     "migrate": "node migrate.js",
+    "embed": "node embeddings.js",
+    "embed:neon": "node -r ./use_neon.js embeddings.js",
     "start:neon": "node -r ./use_neon.js index.js",
     "migrate:neon": "node -r ./use_neon.js migrate.js",
     "create-admin:neon": "node -r ./use_neon.js create_admin.js",
