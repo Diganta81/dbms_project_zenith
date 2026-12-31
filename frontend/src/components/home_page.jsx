@@ -216,13 +216,6 @@ const HomePage = () => {
               <p>{answer}</p>
             </details>
           ))}
-          <p className="muted mt-5">
-            Something else? Write to{" "}
-            <a className="text-link" href="mailto:shakshor123@gmail.com">
-              shakshor123@gmail.com
-            </a>
-            .
-          </p>
         </div>
       </section>
     </>
