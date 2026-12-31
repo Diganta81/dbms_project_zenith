@@ -12,7 +12,9 @@ much of the work is done by PostgreSQL procedures and triggers.
 **Customers**
 
 - Sign up and log in with a phone number
-- Browse by category, search, sort by price and filter by brand
+- Search by meaning, with spelling mistakes and price limits: "cheap cotton
+  shirt under 700"
+- Browse by category, sort by price and filter by brand
 - See the biggest discounts on the Deals page
 - Compare 2 to 4 products side by side
 - Notifications: order updates, refunds, lower prices, back in stock and a
@@ -51,6 +53,8 @@ much of the work is done by PostgreSQL procedures and triggers.
 Backend/              API
   index.js            all routes
   admin/              routes of the admin dashboard
+  search.js           product search
+  gemini.js           calls to Google Gemini
   recommend.js        comparison and recommendations
   notifications.js    notifications of a customer
   auth.js             login tokens

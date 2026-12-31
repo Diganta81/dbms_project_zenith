@@ -62,6 +62,14 @@ The rules are in the database, so no route can go around them:
 `order_table` and `history` hold the orders from before this and are no longer
 used.
 
+## Search
+
+`search.js` finds products by their name, by separate words and, when
+`GEMINI_API_KEY` is set, by meaning. The server makes the vectors of new and
+changed products by itself. `npm run embed` makes all missing ones at once.
+Search texts are sent to Google. On the free plan Google may use them to improve
+its products. When the free limit is used up, the search works without Gemini.
+
 ## Notifications
 
 Triggers write a row in `notification` for a new order status, a refund, and a
