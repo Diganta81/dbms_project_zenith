@@ -12,6 +12,7 @@ much of the work is done by PostgreSQL procedures and triggers.
 **Customers**
 
 - Sign up and log in with a phone number
+- Shopping assistant that recommends products, in English or Bangla
 - Search by meaning, with spelling mistakes and price limits: "cheap cotton
   shirt under 700"
 - Browse by category, sort by price and filter by brand
@@ -54,6 +55,7 @@ Backend/              API
   index.js            all routes
   admin/              routes of the admin dashboard
   search.js           product search
+  assistant.js        shopping assistant
   gemini.js           calls to Google Gemini
   recommend.js        comparison and recommendations
   notifications.js    notifications of a customer

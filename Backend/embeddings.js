@@ -147,4 +147,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { updateEmbeddings, nearest };
+module.exports = { updateEmbeddings, nearest, specification };

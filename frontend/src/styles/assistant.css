@@ -1,0 +1,82 @@
+.assistant-open {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 19;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgb(33 26 27 / 22%);
+}
+/* Above the products that were chosen to compare. */
+body:has(.compare-bar) .assistant-open {
+  bottom: 96px;
+}
+.assistant-start {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.assistant-start p {
+  margin-bottom: 6px;
+}
+.assistant-message {
+  margin-bottom: 20px;
+  scroll-margin-top: 12px;
+}
+.assistant-message > p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.assistant-message.is-user > p {
+  width: fit-content;
+  max-width: 85%;
+  margin-left: auto;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+.assistant-product {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.assistant-product:hover strong:first-child {
+  color: var(--primary);
+}
+.assistant-product img {
+  width: 72px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.assistant-product > span > strong {
+  display: block;
+  font-weight: 500;
+}
+.assistant-product .muted {
+  display: block;
+  font-size: 0.9rem;
+}
+.assistant-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 0;
+}
+.assistant-form input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.assistant-form input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.assistant-form p {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+}

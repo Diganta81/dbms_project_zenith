@@ -72,6 +72,13 @@ its products. The free plan allows
 1000 texts a day, and every product and every new search text counts as one. When
 it is used up, the search works without Gemini until the next day.
 
+## Shopping assistant
+
+`assistant.js` asks Gemini twice per question: to turn the conversation into a
+search, and to choose from the products that `search.js` found. The page takes
+names and prices from the database. When Gemini cannot answer, the words of the
+question are searched.
+
 ## Notifications
 
 Triggers write a row in `notification` for a new order status, a refund, and a

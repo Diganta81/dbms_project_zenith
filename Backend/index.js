@@ -622,8 +622,9 @@ app.options('*',cors());
 app.use(morgan('dev'));
 app.get('/uploads/:name',sendImage);
 app.use('/admin',require('./admin'));
-app.use(require('./recommend'));
+app.use(require('./recommend').router);
 app.use(require('./search').router);
+app.use(require('./assistant'));
 app.use(require('./notifications'));
 app.use(router);
 

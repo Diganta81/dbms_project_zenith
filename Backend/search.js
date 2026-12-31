@@ -109,9 +109,8 @@ function load(where, values) {
   { min: null, max: null, ...values });
 }
 
-async function search(input, useGemini) {
-  const query = readQuery(input);
-  const { text, words, cheap, min = null, max = null } = query;
+// query is the result of readQuery.
+async function findProducts({ text, words, cheap, min = null, max = null }, useGemini) {
   // At the start of a word: "red dress" is not in "coloured dress".
   const exact = await load('p.product_name ~* $[pattern]',
     { pattern: `(^|[^[:alnum:]])${text.replace(/[^\p{L}\p{N}\s]/gu, '\\$&')}`, min, max });
@@ -153,11 +152,11 @@ const limitGemini = rateLimit({
 
 router.post('/searchbar', limitGemini, async (req, res) => {
   try {
-    res.status(200).json(await search(req.body.text, !req.withoutGemini));
+    res.status(200).json(await findProducts(readQuery(req.body.text), !req.withoutGemini));
     updateEmbeddings().catch((error) => console.error('Smart search:', error.message));
   } catch (error) {
     sendDbError(res, error, 'Error searching the database.');
   }
 });
 
-module.exports = { router, readQuery };
+module.exports = { router, readQuery, findProducts };
