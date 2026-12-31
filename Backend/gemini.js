@@ -3,6 +3,8 @@
 const URL_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const EMBEDDING_MODEL = 'gemini-embedding-2';
 const SIZE = 768;
+// Tried in this order. Each has its own free limit.
+const CHAT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 const hasGemini = () => Boolean(process.env.GEMINI_API_KEY);
 
@@ -43,4 +45,27 @@ async function embed(texts, timeout = 30000) {
   });
 }
 
-module.exports = { hasGemini, embed };
+// An answer in the form of the JSON schema. messages: [{ role: 'user' or
+// 'assistant', text }].
+async function generate({ instructions, messages, schema }) {
+  let problem;
+  for (const model of CHAT_MODELS) {
+    try {
+      const { candidates } = await call(`${model}:generateContent`, {
+        systemInstruction: { parts: [{ text: instructions }] },
+        contents: messages.map(({ role, text }) => ({ role: role === 'user' ? 'user' : 'model', parts: [{ text }] })),
+        generationConfig: {
+          responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: 1500, temperature: 0.3,
+        },
+      }, 12000);
+      const text = (candidates?.[0]?.content?.parts || []).filter((part) => !part.thought).map((part) => part.text || '').join('');
+      return JSON.parse(text);
+    } catch (error) {
+      console.error(`${model}:`, error.message);
+      problem = error;
+    }
+  }
+  throw problem;
+}
+
+module.exports = { hasGemini, embed, generate };
