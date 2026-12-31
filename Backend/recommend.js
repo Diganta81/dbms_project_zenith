@@ -26,8 +26,8 @@ const specs = (table) => `(string_to_array(${table}.specification, 'index-rowKey
 
 // Current data of the given products, in the same order. Products that no
 // longer exist are left out.
-router.post('/product_list', send('Error loading the products.', (req) => {
-  const products = (Array.isArray(req.body.products) ? req.body.products : []).slice(0, MAX_PRODUCTS);
+function loadProducts(input) {
+  const products = (Array.isArray(input) ? input : []).slice(0, MAX_PRODUCTS);
   return db.any(`
     SELECT ${LISTING_COLUMNS}, s.name AS shop_name, r.rating, r.review_count
     FROM unnest($1::text[], $2::text[]) WITH ORDINALITY AS wanted (product_id, shop_license, place)
@@ -39,7 +39,9 @@ router.post('/product_list', send('Error loading the products.', (req) => {
       FROM product_review WHERE product_id = d.product_id AND shop_license = d.shop_license) r
     ORDER BY wanted.place`,
   [products.map((item) => String(item?.product_id)), products.map((item) => String(item?.shop_license))]);
-}));
+}
+
+router.post('/product_list', send('Error loading the products.', (req) => loadProducts(req.body.products)));
 
 // Products of the same subcategory. Those that share the most details come
 // first, then the same brand, then the closest price.
@@ -112,4 +114,4 @@ router.get('/recommended', requireCustomer, send('Error loading your recommendat
   ORDER BY weight DESC, s_id, place
   LIMIT 8`, [req.user.id])));
 
-module.exports = router;
+module.exports = { router, loadProducts };
