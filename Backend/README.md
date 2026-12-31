@@ -68,7 +68,9 @@ used.
 `GEMINI_API_KEY` is set, by meaning. The server makes the vectors of new and
 changed products by itself. `npm run embed` makes all missing ones at once.
 Search texts are sent to Google. On the free plan Google may use them to improve
-its products. When the free limit is used up, the search works without Gemini.
+its products. The free plan allows
+1000 texts a day, and every product and every new search text counts as one. When
+it is used up, the search works without Gemini until the next day.
 
 ## Notifications
 

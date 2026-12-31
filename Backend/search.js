@@ -9,9 +9,12 @@ const { sendDbError, LISTING_COLUMNS } = require('./helpers');
 
 const router = express.Router();
 const MAX_RELATED = 48;
-// Gemini gives every pair of texts some similarity. Below this they have
-// nothing to do with each other.
-const MIN_SIMILARITY = 0.6;
+// Gemini gives every pair of texts some similarity. Measured with our products:
+// the best product scores 0.65 to 0.75 for a real question, and at most 0.625
+// for something we do not sell or for nonsense.
+const MIN_BEST = 0.635;
+const MIN_SIMILARITY = 0.62;
+const MAX_BEHIND_BEST = 0.06;
 
 const MONEY = '(?:rs\\.?|inr|tk\\.?|taka|bdt|৳|₹)?';
 const AMOUNT = `${MONEY}\\s*(\\d[\\d,]+)\\s*${MONEY}`;
@@ -48,9 +51,10 @@ function readQuery(input) {
 // Products with most of the words, the best first. A word must start the same:
 // "shirt" also finds "shirts", but "men" does not find "women". Only a word
 // that no product has is treated as a spelling mistake.
+// complete tells whether some product has all of the words.
 async function byWords(words) {
-  if (!words.length) return [];
-  return db.map(`
+  if (!words.length) return { ids: [], complete: false };
+  const rows = await db.any(`
     WITH doc AS MATERIALIZED (
       SELECT p.id, lower(p.product_name) AS name,
         lower(concat_ws(' ', p.brand_name, string_agg(concat_ws(' ', main.sub_category, c.sub_category), ' '))) AS kind,
@@ -74,20 +78,25 @@ async function byWords(words) {
     ), score AS (
       SELECT id, COUNT(*) AS hits, SUM(points) AS points FROM found GROUP BY id
     )
-    SELECT id FROM score
+    SELECT id, hits::int FROM score
     WHERE hits >= LEAST((SELECT MAX(hits) FROM score), CEIL($2 * 0.67))
     ORDER BY hits DESC, points DESC, length(id), id LIMIT 200`,
-  [words, words.length], (row) => row.id);
+  [words, words.length]);
+  return { ids: rows.map((row) => row.id), complete: rows[0]?.hits === words.length };
 }
 
+// Empty when nothing fits, null when Gemini cannot be used.
 async function byMeaning(text) {
   try {
     const found = await nearest(text, 100);
-    return found.filter(({ similarity }) => similarity >= MIN_SIMILARITY).map(({ id }) => id);
+    if (!found.length) return null;
+    if (found[0].similarity < MIN_BEST) return [];
+    const limit = Math.max(MIN_SIMILARITY, found[0].similarity - MAX_BEHIND_BEST);
+    return found.filter(({ similarity }) => similarity >= limit).map(({ id }) => id);
   } catch (error) {
     // The free limit is used up, or Gemini is slow: the words still work.
     console.error('Search without Gemini:', error.message);
-    return [];
+    return null;
   }
 }
 
@@ -108,7 +117,10 @@ async function search(input, useGemini) {
     { pattern: `(^|[^[:alnum:]])${text.replace(/[^\p{L}\p{N}\s]/gu, '\\$&')}`, min, max });
   if (!text) return exact;
 
-  const lists = await Promise.all([byWords(words), useGemini ? byMeaning(text) : []]);
+  const [found, meaning] = await Promise.all([byWords(words), useGemini ? byMeaning(text) : null]);
+  // "warm clothes for winter" must not find every product with only "warm",
+  // but without Gemini that is better than nothing.
+  const lists = [meaning || [], meaning && !found.complete ? [] : found.ids];
   // A product that is high in both lists wins ("reciprocal rank fusion").
   const points = new Map();
   for (const list of lists) list.forEach((id, place) => points.set(id, (points.get(id) || 0) + 1 / (60 + place)));

@@ -15,7 +15,13 @@ async function call(path, body, timeout) {
   });
   if (!response.ok) {
     const text = await response.text();
-    throw Object.assign(new Error(`Gemini answered ${response.status}: ${text.slice(0, 300)}`), { geminiStatus: response.status });
+    // The free plan has a limit per minute and one per day (1000 texts, new
+    // every day at midnight in California).
+    const daily = response.status === 429 && /PerDay/.test(text);
+    throw Object.assign(
+      new Error(daily ? 'The free limit of Gemini for today is used up.' : `Gemini answered ${response.status}: ${text.slice(0, 300)}`),
+      { geminiStatus: response.status, daily },
+    );
   }
   return response.json();
 }

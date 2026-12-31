@@ -8,8 +8,9 @@ const { hasGemini, embed } = require('./gemini');
 
 const BATCH = 50;
 const WAIT = 65 * 1000; // the free plan has a limit per minute
-const MAX_WAITS = 20;
+const MAX_WAITS = 5;
 const CHECK_EVERY = 10 * 60 * 1000;
+const CHECK_AFTER_LIMIT = 60 * 60 * 1000;
 
 const HASH = "md5(concat_ws('|', p.product_name, p.brand_name, p.specification, p.description))";
 const stale = `FROM product p LEFT JOIN product_embedding e ON e.product_id = p.id AND e.source_hash = ${HASH}
@@ -17,7 +18,7 @@ const stale = `FROM product p LEFT JOIN product_embedding e ON e.product_id = p.
 
 let products; // [{ id, vector }]
 let running;
-let lastCheck = 0;
+let nextCheck = 0;
 
 const plain = (html) => String(html || '')
   .replace(/<!--.*?-->/gs, ' ')
@@ -57,7 +58,7 @@ async function makeMissing(log) {
     try {
       vectors = await embed(rows.map(productText));
     } catch (error) {
-      if (error.geminiStatus !== 429 || waits === MAX_WAITS) throw error;
+      if (error.geminiStatus !== 429 || error.daily || waits === MAX_WAITS) throw error;
       waits += 1;
       log('Free limit of Gemini reached, waiting a minute.');
       await pause(WAIT);
@@ -86,13 +87,14 @@ async function loadVectors() {
 // Makes the vectors of new and changed products. Safe to call often: it runs
 // once at a time and looks at most every 10 minutes.
 function updateEmbeddings({ force = false, log = () => {} } = {}) {
-  if (!hasGemini() || running || (!force && Date.now() - lastCheck < CHECK_EVERY)) return running || Promise.resolve();
-  lastCheck = Date.now();
+  if (!hasGemini() || running || (!force && Date.now() < nextCheck)) return running || Promise.resolve();
+  nextCheck = Date.now() + CHECK_EVERY;
   running = (async () => {
     if (!products) await loadVectors();
     try {
       if (await makeMissing(log)) await loadVectors();
     } catch (error) {
+      if (error.daily) nextCheck = Date.now() + CHECK_AFTER_LIMIT;
       await loadVectors(); // use those that were made before it stopped
       throw error;
     }
@@ -138,6 +140,7 @@ if (require.main === module) {
       .then(() => console.log(`Ready: ${products.length} products.`))
       .catch((error) => {
         console.error(error.message);
+        if (error.daily) console.error('What is done is saved. Run this again tomorrow.');
         process.exitCode = 1;
       })
       .finally(() => { clearInterval(alive); db.$pool.end(); });
