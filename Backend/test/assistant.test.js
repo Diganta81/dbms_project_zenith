@@ -46,6 +46,7 @@ test('a greeting needs no products, and the conversation is sent along', async (
   const { data } = await ask('A shirt', 'Here you are', 'Thank you');
   assert.deepEqual(data, { answer: 'Hello!', products: [] });
   assert.deepEqual(requests[0].contents.map(({ role }) => role), ['user', 'model', 'user']);
+  assert.match(requests[1].systemInstruction.parts[0].text, /customer in English/);
 });
 
 test('the products of the last answer can be discussed', async () => {
@@ -59,7 +60,8 @@ test('the products of the last answer can be discussed', async () => {
 
 test('the second model helps when the first one fails', async () => {
   fakeGemini(429, { search: '', cheapest: false }, { answer: 'Hi', picks: [] });
-  assert.equal((await ask('Hello')).data.answer, 'Hi');
+  assert.equal((await ask('হ্যালো')).data.answer, 'Hi');
+  assert.match(requests[2].systemInstruction.parts[0].text, /customer in Bangla/);
 });
 
 test('without Gemini the words are searched', async () => {
